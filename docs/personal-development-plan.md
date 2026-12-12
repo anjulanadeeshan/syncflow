@@ -91,7 +91,7 @@ Effort scale used throughout: **S** under 1 day, **M** 1–3 days, **L** 3–7 d
 
 ### Phase B — Cross-project dashboard and "My Work" (P0, about 1–1.5 weeks)
 
-> **Status (2026-12-12): B1–B3 implemented; demo data via `npm run db:seed`.** `GET /api/me/dashboard` and `GET /api/me/tasks`, dashboard UI, My Tasks with a Today view, project status/colour/pin/dates, and `completedAt` tracking. Not yet done from this phase: milestones in upcoming deadlines (needs Phase C), quick-add shortcut, per-project overview tab, `startDate`/`estimateMinutes` editing on tasks (columns exist), and `EXPLAIN` index review.
+> **Status (2026-12-12): B1–B3 implemented; demo data via `npm run db:seed`.** `GET /api/me/dashboard` and `GET /api/me/tasks`, dashboard UI, My Tasks with a Today view, project status/colour/pin/dates, and `completedAt` tracking. Milestones now appear on the dashboard (Phase C). Not yet done from this phase: quick-add shortcut, per-project overview tab, `startDate`/`estimateMinutes` editing on tasks (columns exist), and `EXPLAIN` index review.
 
 This is the centre of the plan. **Single-user view across all projects I belong to**, in one screen.
 
@@ -137,6 +137,8 @@ This is the centre of the plan. **Single-user view across all projects I belong 
 ---
 
 ### Phase C — Student-focused project features (P1, about 1.5–2 weeks)
+
+> **Status (2026-12-14): C1–C7 implemented** (templates, milestones, time tracking, weekly logbook, supervisor share link, notes, links and references) plus the dashboard Milestones card. Documented in `docs/project-work.md`. **Still to do:** PDF export of the logbook, Markdown rendering of notes, and a start-timer button in the task panel.
 
 | # | Feature | Effort | Why it helps a final-year student |
 | --- | --- | --- | --- |
@@ -245,6 +247,8 @@ Security considerations for anything public:
 ---
 
 ### Phase G — Engineering quality (P0/P1, ongoing, about 1 week in total)
+
+> **Status (2026-12-14):** G1 README (with screenshots and a diagram), G2 seed data, G3 CI with a badge and a browser-test job, G4 Playwright journeys, G5 OpenAPI docs at `/api/docs`, G7 liveness and readiness endpoints, G9 ADRs in `docs/adr/`, and G10 axe accessibility checks are done. **Still to do:** G6 hosted demo (needs your own hosting accounts), G8 Dockerfiles for the full stack, G11 Node upgrade and moving the repo out of OneDrive (both on your machine), and structured request-ID logging from G7.
 
 Recruiters read the repo, not just the app. These are cheap and high impact.
 
