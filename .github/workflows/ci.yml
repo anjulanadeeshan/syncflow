@@ -70,7 +70,8 @@ jobs:
       - name: Lint
         run: npm run lint --workspace=@syncflow/web
       - name: Type check
-        run: npx tsc --noEmit
+        # typegen creates Next's global route types (LayoutProps) on a clean checkout.
+        run: npx next typegen && npx tsc --noEmit
         working-directory: apps/web
       - name: Build
         run: npm run build --workspace=@syncflow/web
