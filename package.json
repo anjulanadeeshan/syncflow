@@ -28,7 +28,9 @@
     "dev:services": "docker compose up -d postgres mailpit",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f postgres",
-    "db:seed": "npm run db:seed --workspace=@syncflow/api"
+    "db:seed": "npm run db:seed --workspace=@syncflow/api",
+    "test:browser": "npm run e2e --workspace=@syncflow/e2e",
+    "test:screenshots": "npm run screenshots --workspace=@syncflow/e2e"
   },
   "devDependencies": {
     "concurrently": "^10.0.7"

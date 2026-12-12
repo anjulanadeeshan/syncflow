@@ -76,3 +76,78 @@ jobs:
         run: npm run build --workspace=@syncflow/web
         env:
           NEXT_PUBLIC_API_URL: http://localhost:3001/api
+
+  browser:
+    name: Browser tests (Playwright + axe)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [api, web]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: syncflow
+          POSTGRES_USER: syncflow
+          POSTGRES_PASSWORD: syncflow
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U syncflow -d syncflow"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit:latest
+        ports:
+          - 1025:1025
+    env:
+      CI: "true"
+      NODE_ENV: development
+      PORT: 3001
+      CORS_ORIGIN: http://localhost:3000
+      WEB_URL: http://localhost:3000
+      DATABASE_URL: postgresql://syncflow:syncflow@localhost:5432/syncflow?schema=public
+      MAIL_PROVIDER: smtp
+      SMTP_HOST: localhost
+      SMTP_PORT: 1025
+      MAIL_FROM: SyncFlow <no-reply@syncflow.local>
+      MAIL_FROM_EMAIL: no-reply@syncflow.local
+      MAIL_FROM_NAME: SyncFlow
+      NEXT_PUBLIC_API_URL: http://localhost:3001/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Generate throwaway secrets for this run
+        run: |
+          echo "AUTH_ACCESS_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "AUTH_REFRESH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "INVITATION_TOKEN_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - name: Apply migrations
+        run: npm run db:migrate:deploy
+      - name: Build
+        run: npm run build
+      - name: Start API and web
+        run: |
+          nohup npm run start:prod --workspace=@syncflow/api > api.log 2>&1 &
+          nohup npm run start --workspace=@syncflow/web > web.log 2>&1 &
+          npx --yes wait-on --timeout 120000 http-get://localhost:3001/api/health/ready http://localhost:3000/login
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/e2e
+      - name: Run browser tests
+        run: npm run e2e --workspace=@syncflow/e2e
+      - name: Upload report and server logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-diagnostics
+          path: |
+            apps/e2e/playwright-report
+            apps/e2e/test-results
+            api.log
+            web.log
+          retention-days: 7

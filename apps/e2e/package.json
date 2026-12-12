@@ -1,0 +1,18 @@
+{
+  "name": "@syncflow/e2e",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Browser end-to-end tests (Playwright). They drive the real web app and API.",
+  "scripts": {
+    "e2e": "playwright test",
+    "e2e:ui": "playwright test --ui",
+    "report": "playwright show-report",
+    "screenshots": "playwright test --config playwright.screenshots.config.ts"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.51.1",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}
