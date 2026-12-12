@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
+import { ArrowRight, Building2 } from 'lucide-react';
 import { DashboardShell } from '@/components/dashboard/dashboard-shell';
 import { ApiError } from '@/lib/auth/api';
 import { createOrganization } from '@/lib/organizations/api';
@@ -57,31 +58,31 @@ export default function OrganizationsPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section>
           {isLoading ? (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-8 text-slate-400">Loading organizations…</div>
+            <div className="rounded-md border border-line bg-surface p-5 text-secondary">Loading organizations…</div>
           ) : loadError ? (
-            <div role="alert" className="rounded-2xl border border-red-900/60 bg-red-950/40 p-6 text-red-300">{loadError}</div>
+            <div role="alert" className="rounded-md border border-red-900/60 bg-red-950/30 p-4 text-sm text-red-300">{loadError}</div>
           ) : organizations.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-700 p-10 text-center text-slate-400">No organizations yet. Create one to begin.</div>
+            <div className="rounded-md border border-dashed border-line-strong p-10 text-center text-secondary">No organizations yet. Create one to begin.</div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="overflow-hidden rounded-md border border-line bg-surface">
               {organizations.map((organization) => (
-                <Link key={organization.id} href={`/organizations/${organization.id}`} onClick={() => selectOrganization(organization.id)} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 transition hover:border-blue-700 hover:bg-slate-900">
-                  <h2 className="font-semibold text-white">{organization.name}</h2>
-                  <p className="mt-1 text-sm text-slate-500">/{organization.slug}</p>
-                  <p className="mt-4 text-sm text-slate-400">{organization.memberCount} members · {organization.role}</p>
+                <Link key={organization.id} href={`/organizations/${organization.id}`} onClick={() => selectOrganization(organization.id)} className="group grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-4 py-3 transition-colors last:border-b-0 hover:bg-elevated/55">
+                  <span className="grid h-8 w-8 place-items-center rounded-md border border-line bg-app"><Building2 className="h-4 w-4 text-muted" /></span>
+                  <span className="min-w-0"><h2 className="truncate text-sm font-medium text-foreground">{organization.name}</h2><p className="mt-0.5 truncate font-mono text-[11px] text-muted">/{organization.slug}</p><p className="mt-1 text-xs text-secondary">{organization.memberCount} members · {organization.role.toLowerCase()}</p></span>
+                  <ArrowRight className="h-4 w-4 text-muted opacity-0 transition-opacity group-hover:opacity-100" />
                 </Link>
               ))}
             </div>
           )}
         </section>
-        <section className="h-fit rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
-          <h2 className="text-lg font-semibold">Create organization</h2>
-          <p className="mt-1 text-sm text-slate-400">You will become its first owner.</p>
+        <section className="h-fit rounded-md border border-line bg-surface p-5">
+          <h2 className="text-base font-medium">Create organization</h2>
+          <p className="mt-1 text-xs text-secondary">You will become its first owner.</p>
           <form className="mt-5 space-y-4" onSubmit={handleCreate}>
-            {error ? <div role="alert" className="rounded-lg bg-red-950/50 p-3 text-sm text-red-300">{error}</div> : null}
-            <label className="block text-sm font-medium">Name<input name="name" required minLength={2} maxLength={100} disabled={submitting} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 outline-none focus:border-blue-500" /></label>
+            {error ? <div role="alert" className="rounded-md border border-red-900/60 bg-red-950/30 p-3 text-sm text-red-300">{error}</div> : null}
+            <label className="block text-xs font-medium text-secondary">Name<input name="name" required minLength={2} maxLength={100} disabled={submitting} className="mt-1.5 h-9 w-full rounded-md border border-line-strong bg-app px-3 text-sm text-foreground outline-none focus:border-accent" /></label>
             <label className="block text-sm font-medium">
-              Slug <span className="font-normal text-slate-500">(optional)</span>
+              Slug <span className="font-normal text-muted">(optional)</span>
               <input
                 name="slug"
                 pattern="[a-z0-9]+(-[a-z0-9]+)*"
@@ -106,17 +107,17 @@ export default function OrganizationsPage() {
                     setSlugError(getSlugValidationMessage(event.currentTarget));
                   }
                 }}
-                className={`mt-2 w-full rounded-lg border bg-slate-950 px-3 py-2.5 outline-none focus:border-blue-500 ${slugError ? 'border-red-500' : 'border-slate-700'}`}
+                className={`mt-1.5 h-9 w-full rounded-md border bg-app px-3 font-mono text-sm text-foreground outline-none focus:border-accent ${slugError ? 'border-red-500' : 'border-line-strong'}`}
               />
               <span
                 id="organization-slug-help"
                 role={slugError ? 'alert' : undefined}
-                className={`mt-2 block text-xs ${slugError ? 'text-red-300' : 'font-normal text-slate-500'}`}
+                className={`mt-1.5 block text-xs ${slugError ? 'text-red-300' : 'font-normal text-muted'}`}
               >
                 {slugError || SLUG_FORMAT_HELP}
               </span>
             </label>
-            <button type="submit" disabled={submitting} className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold hover:bg-blue-500 disabled:opacity-60">{submitting ? 'Creating…' : 'Create organization'}</button>
+            <button type="submit" disabled={submitting} className="h-9 w-full rounded-md border border-accent bg-accent px-4 text-sm font-medium hover:bg-[#7680e3] disabled:opacity-60">{submitting ? 'Creating…' : 'Create organization'}</button>
           </form>
         </section>
       </div>

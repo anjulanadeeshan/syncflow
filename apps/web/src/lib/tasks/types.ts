@@ -1,6 +1,6 @@
-export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
-export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE';
-export type ProjectRole = 'PROJECT_MANAGER' | 'MEMBER';
+export type TaskPriority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+export type TaskStatus = "TODO" | "IN_PROGRESS" | "DONE";
+export type ProjectRole = "PROJECT_MANAGER" | "MEMBER";
 
 export type TaskUser = {
   id: string;
@@ -17,12 +17,23 @@ export type Subtask = {
   updatedAt: string;
 };
 
+export type Label = {
+  id: string;
+  organizationId: string;
+  projectId: string;
+  name: string;
+  color: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type Task = {
   id: string;
   organizationId: string;
   projectId: string;
   number: number;
-  workflowColumnId: string | null;
+  workflowColumnId: string;
+  rank: number;
   title: string;
   description: string | null;
   priority: TaskPriority;
@@ -35,6 +46,7 @@ export type Task = {
   createdBy: TaskUser;
   assignees: TaskUser[];
   subtasks: Subtask[];
+  labels: Label[];
 };
 
 export type ProjectTaskContext = {
@@ -44,6 +56,25 @@ export type ProjectTaskContext = {
   key: string;
   description: string | null;
   archivedAt: string | null;
+  role: ProjectRole;
+};
+
+export type TaskSortField = "createdAt" | "updatedAt" | "dueDate" | "priority";
+export type SortOrder = "asc" | "desc";
+
+export type TaskQuery = {
+  page?: number;
+  limit?: number;
+  search?: string;
+  includeDescription?: boolean;
+  priority?: TaskPriority;
+  status?: TaskStatus;
+  assigneeId?: string;
+  labelId?: string;
+  dueFrom?: string;
+  dueTo?: string;
+  sortBy?: TaskSortField;
+  sortOrder?: SortOrder;
 };
 
 export type AssignableProjectMember = {

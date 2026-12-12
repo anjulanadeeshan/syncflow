@@ -18,6 +18,7 @@ export class ProjectAccessService {
   ) {
     const membership = await this.prisma.projectMember.findFirst({
       where: { userId, organizationId, projectId },
+      relationLoadStrategy: 'join',
       include: {
         project: true,
         organizationMembership: { select: { role: true } },

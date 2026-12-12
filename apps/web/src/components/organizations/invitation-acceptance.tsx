@@ -105,30 +105,30 @@ export function InvitationAcceptance() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-12 text-slate-100">
-      <section className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-2xl sm:p-8">
-        <Link href="/" className="text-xl font-bold">
-          Sync<span className="text-blue-400">Flow</span>
+    <main className="flex min-h-screen items-center justify-center bg-app px-4 py-12 text-foreground">
+      <section className="w-full max-w-lg rounded-lg border border-line bg-surface p-6 sm:p-8">
+        <Link href="/" className="flex items-center gap-2.5 text-[15px] font-semibold">
+          <span className="grid h-7 w-7 place-items-center rounded-md bg-accent text-xs text-white">S</span>SyncFlow
         </Link>
 
         {!token || authLoading || (Boolean(user) && loading) ? (
-          <p className="mt-8 text-slate-400">Loading invitation...</p>
+          <p className="mt-8 text-secondary">Loading invitation...</p>
         ) : !user ? (
           <div className="mt-8">
             <h1 className="text-2xl font-semibold">Sign in to continue</h1>
-            <p className="mt-3 text-slate-400">
+            <p className="mt-3 text-secondary">
               Invitation acceptance is tied to the invited email address.
             </p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Link
                 href={`/login?next=${encodeURIComponent(returnPath)}`}
-                className="rounded-lg bg-blue-600 px-4 py-2.5 text-center text-sm font-semibold hover:bg-blue-500"
+                className="h-9 rounded-md bg-accent px-4 py-2 text-center text-sm font-medium hover:bg-[#7680e3]"
               >
                 Sign in
               </Link>
               <Link
                 href={`/register?next=${encodeURIComponent(returnPath)}`}
-                className="rounded-lg border border-slate-700 px-4 py-2.5 text-center text-sm font-semibold hover:bg-slate-800"
+                className="h-9 rounded-md border border-line-strong px-4 py-2 text-center text-sm font-medium hover:bg-elevated"
               >
                 Create account
               </Link>
@@ -137,8 +137,8 @@ export function InvitationAcceptance() {
         ) : rejected ? (
           <div className="mt-8">
             <h1 className="text-2xl font-semibold">Invitation rejected</h1>
-            <p className="mt-3 text-slate-400">The invitation can no longer be used.</p>
-            <Link href="/dashboard" className="mt-6 inline-flex text-sm font-semibold text-blue-400">
+            <p className="mt-3 text-secondary">The invitation can no longer be used.</p>
+            <Link href="/dashboard" className="mt-6 inline-flex text-sm font-medium text-accent">
               Return to dashboard
             </Link>
           </div>
@@ -148,35 +148,35 @@ export function InvitationAcceptance() {
             <p role="alert" className="mt-3 text-red-300">{error}</p>
             {errorCode === 'INVITATION_EMAIL_MISMATCH' ? (
               <div className="mt-6 space-y-3">
-                <p className="text-sm text-slate-400">
+                <p className="text-sm text-secondary">
                   Sign out and use the email address that received this invitation.
                 </p>
                 <button
                   type="button"
                   onClick={() => void handleSwitchAccount()}
                   disabled={switchingAccount}
-                  className="w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold hover:bg-blue-500 disabled:opacity-60 sm:w-auto"
+                  className="h-9 w-full rounded-md bg-accent px-4 text-sm font-medium hover:bg-[#7680e3] disabled:opacity-60 sm:w-auto"
                 >
                   {switchingAccount ? 'Signing out...' : 'Sign in with another account'}
                 </button>
               </div>
             ) : null}
-            <Link href="/dashboard" className="mt-6 inline-flex text-sm font-semibold text-blue-400">
+            <Link href="/dashboard" className="mt-6 inline-flex text-sm font-medium text-accent">
               Return to dashboard
             </Link>
           </div>
         ) : invitation ? (
           <div className="mt-8">
-            <p className="text-sm font-semibold uppercase tracking-wider text-blue-400">
+            <p className="text-xs font-medium uppercase tracking-wider text-accent">
               Organization invitation
             </p>
-            <h1 className="mt-3 text-3xl font-semibold">Join {invitation.organization.name}</h1>
-            <p className="mt-3 text-slate-400">
+            <h1 className="mt-3 text-2xl font-medium">Join {invitation.organization.name}</h1>
+            <p className="mt-3 text-secondary">
               You were invited as{' '}
-              <strong className="text-slate-200">{invitation.role.toLowerCase()}</strong> using{' '}
+              <strong className="text-foreground">{invitation.role.toLowerCase()}</strong> using{' '}
               {invitation.email}.
             </p>
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-sm text-muted">
               Expires {new Date(invitation.expiresAt).toLocaleString()}
             </p>
             <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -184,7 +184,7 @@ export function InvitationAcceptance() {
                 type="button"
                 onClick={handleReject}
                 disabled={submitting}
-                className="rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-semibold hover:bg-slate-800 disabled:opacity-60"
+                className="h-9 rounded-md border border-line-strong px-4 text-sm font-medium hover:bg-elevated disabled:opacity-60"
               >
                 Reject
               </button>
@@ -192,7 +192,7 @@ export function InvitationAcceptance() {
                 type="button"
                 onClick={handleAccept}
                 disabled={submitting}
-                className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold hover:bg-blue-500 disabled:opacity-60"
+                className="h-9 rounded-md bg-accent px-4 text-sm font-medium hover:bg-[#7680e3] disabled:opacity-60"
               >
                 {submitting ? 'Working...' : 'Accept invitation'}
               </button>

@@ -19,6 +19,7 @@ export const PROJECT_PERMISSIONS = {
   ARCHIVE: 'project:archive',
   MANAGE_MEMBERS: 'project:manage-members',
   MANAGE_WORKFLOW: 'project:manage-workflow',
+  MANAGE_LABELS: 'project:manage-labels',
   MANAGE_TASKS: 'project:manage-tasks',
   COMMENT: 'project:comment',
   MODERATE_COMMENTS: 'project:moderate-comments',

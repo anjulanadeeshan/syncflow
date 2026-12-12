@@ -503,6 +503,14 @@ export class OrganizationsService {
           message: 'Administrators can only manage member invitations.',
         });
       }
+
+      if (invitation.activeKey === null) {
+        await transaction.invitation.delete({
+          where: { id: invitation.id },
+        });
+        return;
+      }
+
       const updated = await transaction.invitation.updateMany({
         where: { id: invitationId, organizationId, activeKey: { not: null } },
         data: { activeKey: null, cancelledAt: new Date() },

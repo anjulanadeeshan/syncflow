@@ -153,7 +153,7 @@ Organization roles and project membership are intentionally separate. Organizati
 ### 7.1 Security and privacy
 
 - Every protected operation must authenticate the user and authorize the exact resource action.
-- Every tenant-owned table and query path must be scoped to an organization, directly or through a verified parent.
+- Every tenant-owned table and query path must be scoped to an organization, directly or through a verified parent. **Exception:** personal learning data (courses, study sessions, goals, certificates, skills) belongs to one user, not an organization. Every query must filter by the authenticated user id, and another user's record must return 404.
 - Passwords must use a memory-hard password hash such as Argon2id with an application-approved work factor.
 - Session, invitation, and password-reset secrets must never be stored in plaintext.
 - Cookie authentication must use `HttpOnly`, `Secure` in deployed environments, an appropriate `SameSite` policy, CSRF defense, strict CORS, and trusted-origin validation.

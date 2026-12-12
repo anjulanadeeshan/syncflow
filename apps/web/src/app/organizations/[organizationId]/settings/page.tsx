@@ -1,18 +1,24 @@
-'use client';
+import { Suspense } from "react";
+import { OrganizationSettings } from "@/components/organizations/organization-settings";
+import { RouteLoading } from "@/components/ui/feedback";
 
-import { Suspense } from 'react';
-import { useParams } from 'next/navigation';
-import { OrganizationSettings } from '@/components/organizations/organization-settings';
+type OrganizationSettingsPageProps = {
+  params: Promise<{ organizationId: string }>;
+};
 
-function OrganizationSettingsRouteContent() {
-  const { organizationId } = useParams<{ organizationId: string }>();
+async function OrganizationSettingsContent({
+  params,
+}: OrganizationSettingsPageProps) {
+  const { organizationId } = await params;
   return <OrganizationSettings organizationId={organizationId} />;
 }
 
-export default function OrganizationSettingsPage() {
+export default function OrganizationSettingsPage(
+  props: OrganizationSettingsPageProps,
+) {
   return (
-    <Suspense fallback={<main className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">Loading settings…</main>}>
-      <OrganizationSettingsRouteContent />
+    <Suspense fallback={<RouteLoading label="Loading organization settings…" />}>
+      <OrganizationSettingsContent {...props} />
     </Suspense>
   );
 }

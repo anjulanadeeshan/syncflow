@@ -73,6 +73,11 @@ export class ProjectsService {
               name: input.name,
               key: input.key,
               description: input.description || null,
+              ...(input.status !== undefined ? { status: input.status } : {}),
+              ...(input.color !== undefined ? { color: input.color } : {}),
+              ...(input.pinned !== undefined ? { pinned: input.pinned } : {}),
+              startDate: input.startDate ? new Date(input.startDate) : null,
+              targetDate: input.targetDate ? new Date(input.targetDate) : null,
               createdById: actorId,
             },
           });
@@ -121,6 +126,7 @@ export class ProjectsService {
     const [memberships, total] = await this.prisma.$transaction([
       this.prisma.projectMember.findMany({
         where,
+        relationLoadStrategy: 'join',
         include: {
           project: {
             include: {
@@ -155,6 +161,7 @@ export class ProjectsService {
   async get(userId: string, organizationId: string, projectId: string) {
     const membership = await this.prisma.projectMember.findFirst({
       where: { userId, organizationId, projectId },
+      relationLoadStrategy: 'join',
       include: { project: { include: projectDetailsInclude } },
     });
     if (!membership) this.throwProjectNotFound();
@@ -172,7 +179,12 @@ export class ProjectsService {
     if (
       input.name === undefined &&
       input.key === undefined &&
-      input.description === undefined
+      input.description === undefined &&
+      input.status === undefined &&
+      input.color === undefined &&
+      input.pinned === undefined &&
+      input.startDate === undefined &&
+      input.targetDate === undefined
     ) {
       throw new BadRequestException({
         code: 'PROJECT_UPDATE_EMPTY',
@@ -196,6 +208,15 @@ export class ProjectsService {
             ...(input.key !== undefined ? { key: input.key } : {}),
             ...(input.description !== undefined
               ? { description: input.description || null }
+              : {}),
+            ...(input.status !== undefined ? { status: input.status } : {}),
+            ...(input.color !== undefined ? { color: input.color } : {}),
+            ...(input.pinned !== undefined ? { pinned: input.pinned } : {}),
+            ...(input.startDate !== undefined
+              ? { startDate: input.startDate ? new Date(input.startDate) : null }
+              : {}),
+            ...(input.targetDate !== undefined
+              ? { targetDate: input.targetDate ? new Date(input.targetDate) : null }
               : {}),
           },
         });
@@ -462,6 +483,7 @@ export class ProjectsService {
   ) {
     const project = await transaction.project.findFirst({
       where: { id: projectId, organizationId },
+      relationLoadStrategy: 'join',
       include: projectDetailsInclude,
     });
     if (!project) this.throwProjectNotFound();

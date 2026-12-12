@@ -15,7 +15,21 @@ import {
   updateProject,
   updateProjectMemberRole,
 } from '@/lib/projects/api';
+import { invalidateCachedResources } from '@/lib/dashboard/resource-cache';
 import type { ProjectDetails, ProjectRole } from '@/lib/projects/types';
+
+function dateInputToIso(value: FormDataEntryValue | null): string | null {
+  const text = String(value ?? '').trim();
+  return text ? new Date(`${text}T00:00:00`).toISOString() : null;
+}
+
+function isoToDateInput(value: string | null): string {
+  if (!value) return '';
+  const date = new Date(value);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
 
 export function ProjectSettings({
   organizationId,
@@ -67,7 +81,13 @@ export function ProjectSettings({
         name: String(form.get('name') ?? '').trim(),
         key: String(form.get('key') ?? '').trim().toUpperCase(),
         description: String(form.get('description') ?? '').trim() || null,
+        status: String(form.get('status') ?? 'ACTIVE') as ProjectDetails['status'],
+        color: String(form.get('color') ?? project?.color ?? '#6366f1'),
+        pinned: form.get('pinned') === 'on',
+        startDate: dateInputToIso(form.get('startDate')),
+        targetDate: dateInputToIso(form.get('targetDate')),
       });
+      invalidateCachedResources('dashboard');
       setProject(response.project);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'Unable to update the project.');
@@ -158,11 +178,11 @@ export function ProjectSettings({
       }
     >
       {loading ? (
-        <div role="status" className="rounded-2xl border border-slate-800 bg-slate-900/70 p-8 text-slate-400">
+        <div role="status" className="rounded-md border border-line bg-surface p-5 text-secondary">
           Loading project settings…
         </div>
       ) : error && !project ? (
-        <div role="alert" className="rounded-2xl border border-red-900/60 bg-red-950/40 p-6 text-red-300">
+        <div role="alert" className="rounded-md border border-red-900/60 bg-red-950/30 p-4 text-sm text-red-300">
           {error}
         </div>
       ) : project ? (
@@ -182,7 +202,7 @@ export function ProjectSettings({
             </div>
           ) : null}
 
-          <form className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6" onSubmit={handleSave}>
+          <form className="rounded-md border border-line bg-surface p-5" onSubmit={handleSave}>
             <h2 className="text-xl font-semibold">Project details</h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-medium">
@@ -194,6 +214,33 @@ export function ProjectSettings({
                 <input name="key" defaultValue={project.key} required minLength={2} maxLength={10} pattern="[A-Za-z][A-Za-z0-9]*" disabled={!canManage || working} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 uppercase disabled:opacity-60" />
               </label>
             </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="block text-sm font-medium">
+                Status
+                <select name="status" defaultValue={project.status} disabled={!canManage || working} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 disabled:opacity-60">
+                  <option value="PLANNING">Planning</option>
+                  <option value="ACTIVE">Active</option>
+                  <option value="ON_HOLD">On hold</option>
+                  <option value="COMPLETED">Completed</option>
+                </select>
+              </label>
+              <label className="block text-sm font-medium">
+                Start date
+                <input name="startDate" type="date" defaultValue={isoToDateInput(project.startDate)} disabled={!canManage || working} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 disabled:opacity-60" />
+              </label>
+              <label className="block text-sm font-medium">
+                Target date
+                <input name="targetDate" type="date" defaultValue={isoToDateInput(project.targetDate)} disabled={!canManage || working} className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 disabled:opacity-60" />
+              </label>
+              <label className="block text-sm font-medium">
+                Color
+                <input name="color" type="color" defaultValue={project.color} disabled={!canManage || working} className="mt-2 h-[42px] w-full rounded-lg border border-slate-700 bg-slate-950 p-1 disabled:opacity-60" />
+              </label>
+            </div>
+            <label className="mt-4 flex items-center gap-2 text-sm font-medium">
+              <input name="pinned" type="checkbox" defaultChecked={project.pinned} disabled={!canManage || working} />
+              Pin to the top of the dashboard
+            </label>
             <label className="mt-4 block text-sm font-medium">
               Description
               <textarea name="description" defaultValue={project.description ?? ''} rows={4} maxLength={10000} disabled={!canManage || working} className="mt-2 w-full resize-y rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 disabled:opacity-60" />
@@ -210,7 +257,7 @@ export function ProjectSettings({
             ) : null}
           </form>
 
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+          <section className="rounded-md border border-line bg-surface p-5">
             <h2 className="text-xl font-semibold">Workflow</h2>
             <p className="mt-1 text-sm text-slate-400">Default columns created with this project.</p>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -223,7 +270,7 @@ export function ProjectSettings({
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
+          <section className="rounded-md border border-line bg-surface p-5">
             <h2 className="text-xl font-semibold">Project members</h2>
             {canManage && availableMembers.length > 0 ? (
               <form className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px_auto]" onSubmit={handleAddMember}>

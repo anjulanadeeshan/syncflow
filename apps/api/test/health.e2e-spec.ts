@@ -29,6 +29,9 @@ describe('Health endpoint (e2e)', () => {
       status: 'ok',
       timestamp: expect.any(String),
     });
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(response.headers['x-powered-by']).toBeUndefined();
   });
 
   it('allows the configured local frontend origin', async () => {

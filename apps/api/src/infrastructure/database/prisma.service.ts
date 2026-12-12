@@ -16,6 +16,14 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
 
     const adapter = new PrismaPg({
       connectionString: connectionUrl.toString(),
+      // A remote/hosted database costs several network round trips (TCP, TLS,
+      // auth) to open each connection. pg's default closes idle connections
+      // after 10s, so almost every request after a short pause paid that cost
+      // again. Keep warm connections for 5 minutes instead.
+      idleTimeoutMillis: 300_000,
+      // Fail fast with a clear error instead of hanging when the database is
+      // unreachable.
+      connectionTimeoutMillis: 10_000,
     });
 
     super({

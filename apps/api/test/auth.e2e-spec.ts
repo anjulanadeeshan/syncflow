@@ -65,15 +65,23 @@ describe('Authentication (e2e)', () => {
       name: 'Test Person',
     });
     expect(registration.body.user).not.toHaveProperty('passwordHash');
-    expect(registration.headers['set-cookie'].join(';')).toContain(
+    expect([registration.headers['set-cookie']].flat().join(';')).toContain(
       'syncflow_access=',
     );
-    expect(registration.headers['set-cookie'].join(';')).toContain('HttpOnly');
+    expect([registration.headers['set-cookie']].flat().join(';')).toContain('HttpOnly');
 
     const storedUser = await prisma.user.findUniqueOrThrow({
       where: { email: 'person@example.com' },
     });
     expect(storedUser.passwordHash).toMatch(/^\$argon2id\$/);
+
+    const workspaces = await prisma.organizationMember.findMany({
+      where: { userId: storedUser.id },
+      include: { organization: true },
+    });
+    expect(workspaces).toHaveLength(1);
+    expect(workspaces[0].role).toBe('OWNER');
+    expect(workspaces[0].organization.name).toBe('Personal');
 
     const me = await agent.get('/api/auth/me').expect(200);
     expect(me.body.user.email).toBe('person@example.com');

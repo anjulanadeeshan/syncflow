@@ -192,7 +192,8 @@ describe('Organizations and invitations (e2e)', () => {
     const organizations = await member.agent
       .get('/api/organizations')
       .expect(200);
-    expect(organizations.body.organizations).toHaveLength(2);
+    // The member's own Personal workspace plus the organization they joined.
+    expect(organizations.body.organizations).toHaveLength(3);
     expect(
       organizations.body.organizations.map((item: { id: string }) => item.id),
     ).toContain(first.body.id);
@@ -254,6 +255,21 @@ describe('Organizations and invitations (e2e)', () => {
       .post(`/api/invitations/${cancelledToken}/accept`)
       .set('X-CSRF-Token', other.csrfToken)
       .expect(409);
+    await owner.agent
+      .delete(
+        `/api/organizations/${organization.body.id}/invitations/${cancellable.body.invitation.id}`,
+      )
+      .set('X-CSRF-Token', owner.csrfToken)
+      .expect(204);
+    const invitationsAfterDeletion = await owner.agent
+      .get(`/api/organizations/${organization.body.id}/invitations?limit=100`)
+      .expect(200);
+    expect(
+      invitationsAfterDeletion.body.invitations.some(
+        (invitation: { id: string }) =>
+          invitation.id === cancellable.body.invitation.id,
+      ),
+    ).toBe(false);
 
     await owner.agent
       .post(`/api/organizations/${organization.body.id}/invitations`)

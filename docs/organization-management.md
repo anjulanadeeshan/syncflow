@@ -10,7 +10,7 @@ This module implements requirements `ORG-01` through `ORG-06`. Organizations are
 | Update name or slug | Yes | No | No |
 | Invite a member | Yes | Yes | No |
 | Invite an admin or owner | Yes | No | No |
-| List or cancel manageable invitations | Yes | Yes | No |
+| List, cancel, or delete manageable invitations | Yes | Yes | No |
 | Change member roles | Yes | No | No |
 | Remove a member | Yes | Members only | No |
 
@@ -46,7 +46,7 @@ Invitation email is delivered through SMTP. Local development uses Mailpit at `h
 | `DELETE` | `/api/organizations/:id/members/:userId` | Owner, or admin for members |
 | `POST` | `/api/organizations/:id/invitations` | Owner/admin with role restrictions |
 | `GET` | `/api/organizations/:id/invitations` | Owner/admin |
-| `DELETE` | `/api/organizations/:id/invitations/:invitationId` | Owner/admin with role restrictions |
+| `DELETE` | `/api/organizations/:id/invitations/:invitationId` | Cancels a pending invitation or permanently deletes terminal invitation history; owner/admin with role restrictions |
 | `GET` | `/api/invitations/:token` | Authenticated invited email |
 | `POST` | `/api/invitations/:token/accept` | Authenticated invited email |
 | `POST` | `/api/invitations/:token/reject` | Authenticated invited email |

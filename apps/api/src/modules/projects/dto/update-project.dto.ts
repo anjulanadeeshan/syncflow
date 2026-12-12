@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
-import { IsOptional, IsString, Length, Matches, MaxLength, ValidateIf } from 'class-validator';
+import { IsBoolean, IsIn, IsISO8601, IsOptional, IsString, Length, Matches, MaxLength, ValidateIf } from 'class-validator';
+import { PROJECT_STATUSES, type ProjectStatusValue } from '../project.types.js';
 
 export class UpdateProjectDto {
   @Transform(({ value }: { value: unknown }) =>
@@ -29,4 +30,27 @@ export class UpdateProjectDto {
   @IsString()
   @MaxLength(10_000)
   description?: string | null;
+
+  @IsOptional()
+  @IsIn(PROJECT_STATUSES)
+  status?: ProjectStatusValue;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^#[0-9a-fA-F]{6}$/, { message: 'color must be a hex value like #6366f1' })
+  color?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  pinned?: boolean;
+
+  @IsOptional()
+  @ValidateIf((_object, value: unknown) => value !== null)
+  @IsISO8601({ strict: true })
+  startDate?: string | null;
+
+  @IsOptional()
+  @ValidateIf((_object, value: unknown) => value !== null)
+  @IsISO8601({ strict: true })
+  targetDate?: string | null;
 }

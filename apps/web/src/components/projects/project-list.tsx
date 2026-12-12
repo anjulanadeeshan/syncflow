@@ -1,17 +1,25 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import Link from "next/link";
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowRight, FolderKanban, Plus, Users } from "lucide-react";
+import { Button, buttonClassName } from "@/components/ui/button";
 import {
   ORGANIZATION_PERMISSIONS,
   hasOrganizationPermission,
-} from '@/lib/authorization/permissions';
-import { ApiError } from '@/lib/auth/api';
-import type { OrganizationRole } from '@/lib/organizations/types';
-import { listProjects } from '@/lib/projects/api';
-import type { ProjectDetails, ProjectSummary } from '@/lib/projects/types';
-import { CreateProjectDialog } from './create-project-dialog';
+} from "@/lib/authorization/permissions";
+import { ApiError } from "@/lib/auth/api";
+import type { OrganizationRole } from "@/lib/organizations/types";
+import { listProjects } from "@/lib/projects/api";
+import type { ProjectDetails, ProjectSummary } from "@/lib/projects/types";
+
+const CreateProjectDialog = dynamic(() =>
+  import("./create-project-dialog").then(
+    (module) => module.CreateProjectDialog,
+  ),
+);
 
 export function ProjectList({
   organizationId,
@@ -25,8 +33,11 @@ export function ProjectList({
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  const hasLoaded = useRef(false);
+  const loadSequence = useRef(0);
   const canCreate = hasOrganizationPermission(
     organizationRole,
     ORGANIZATION_PERMISSIONS.CREATE_PROJECTS,
@@ -34,18 +45,29 @@ export function ProjectList({
   const limit = 12;
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
+    const requestId = loadSequence.current + 1;
+    loadSequence.current = requestId;
+    if (hasLoaded.current) setRefreshing(true);
+    else setLoading(true);
+    setError("");
     try {
       const response = await listProjects(organizationId, page, limit);
+      if (requestId !== loadSequence.current) return;
       setProjects(response.projects);
       setTotal(response.total);
+      hasLoaded.current = true;
     } catch (caught) {
+      if (requestId !== loadSequence.current) return;
       setError(
-        caught instanceof ApiError ? caught.message : 'Unable to load projects.',
+        caught instanceof ApiError
+          ? caught.message
+          : "Unable to load projects.",
       );
     } finally {
-      setLoading(false);
+      if (requestId === loadSequence.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [organizationId, page]);
 
@@ -62,83 +84,134 @@ export function ProjectList({
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
   return (
-    <section className="mt-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <section className="mt-7">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-3">
         <div>
-          <h2 className="text-2xl font-semibold">Projects</h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <h2 className="text-base font-medium">Projects</h2>
+          <p className="mt-0.5 text-xs text-muted">
             Only projects where you are an explicit member are shown.
           </p>
         </div>
         {canCreate ? (
-          <button
+          <Button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold hover:bg-blue-500"
+            variant="primary"
           >
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Create project
-          </button>
+          </Button>
         ) : null}
       </div>
 
+      {error && projects.length > 0 ? (
+        <div
+          role="alert"
+          className="mt-4 rounded-md border border-red-900/60 bg-red-950/30 p-4 text-sm text-red-300"
+        >
+          {error}
+        </div>
+      ) : null}
+
       {loading ? (
-        <div role="status" className="mt-5 rounded-2xl border border-slate-800 bg-slate-900/70 p-8 text-slate-400">
+        <div
+          role="status"
+          className="mt-4 rounded-md border border-line bg-surface p-5 text-secondary"
+        >
           Loading projects…
         </div>
-      ) : error ? (
-        <div role="alert" className="mt-5 rounded-2xl border border-red-900/60 bg-red-950/40 p-6 text-red-300">
+      ) : error && projects.length === 0 ? (
+        <div
+          role="alert"
+          className="mt-4 rounded-md border border-red-900/60 bg-red-950/30 p-4 text-sm text-red-300"
+        >
           {error}
         </div>
       ) : projects.length === 0 ? (
-        <div className="mt-5 rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 p-10 text-center">
-          <h3 className="text-lg font-semibold">No accessible projects</h3>
-          <p className="mt-2 text-sm text-slate-400">
+        <div className="mt-4 rounded-md border border-dashed border-line-strong p-10 text-center">
+          <FolderKanban
+            className="mx-auto h-5 w-5 text-muted"
+            aria-hidden="true"
+          />
+          <h3 className="mt-3 font-medium">No accessible projects</h3>
+          <p className="mt-1 text-sm text-secondary">
             {canCreate
-              ? 'Create the first project for this organization.'
-              : 'Ask a project manager to add you to a project.'}
+              ? "Create the first project for this organization."
+              : "Ask a project manager to add you to a project."}
           </p>
           {canCreate ? (
-            <button
+            <Button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="mt-5 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold hover:bg-blue-500"
+              className="mt-4"
+              variant="primary"
             >
               Create first project
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : (
-        <div className="mt-5 space-y-5">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-4 space-y-4">
+          <div className="overflow-hidden rounded-md border border-line bg-surface">
             {projects.map((project) => (
               <Link
                 key={project.id}
                 href={`/organizations/${organizationId}/projects/${project.id}`}
-                className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 transition hover:border-blue-700 hover:bg-slate-900"
+                className="group grid grid-cols-[36px_minmax(0,1fr)_20px] items-center gap-3 border-b border-line px-4 py-3 transition-colors last:border-b-0 hover:bg-elevated/60 sm:grid-cols-[36px_90px_minmax(0,1fr)_140px_90px_20px]"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-blue-400">
-                    {project.key}
+                <span className="grid h-8 w-8 place-items-center rounded-md border border-line bg-app text-muted">
+                  <FolderKanban className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="hidden font-mono text-[11px] text-muted sm:block">
+                  {project.key}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium text-foreground">
+                    {project.name}
                   </span>
-                  <span className="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-300">
-                    {project.role === 'PROJECT_MANAGER' ? 'Manager' : 'Member'}
+                  <span className="mt-0.5 block truncate text-xs text-muted">
+                    {project.description || "No description"}
                   </span>
-                </div>
-                <h3 className="mt-4 text-lg font-semibold text-white">{project.name}</h3>
-                <p className="mt-2 line-clamp-2 min-h-10 text-sm text-slate-400">
-                  {project.description || 'No description'}
-                </p>
-                <p className="mt-5 text-xs text-slate-500">
-                  {project.memberCount} members · {project.taskCount} tasks
-                </p>
+                </span>
+                <span className="hidden items-center gap-1.5 text-xs text-secondary sm:flex">
+                  <Users className="h-3.5 w-3.5 text-muted" />
+                  {project.memberCount} members
+                </span>
+                <span className="hidden text-xs text-secondary sm:block">
+                  {project.taskCount} tasks
+                </span>
+                <ArrowRight
+                  className="h-4 w-4 text-muted opacity-0 transition-opacity group-hover:opacity-100"
+                  aria-hidden="true"
+                />
               </Link>
             ))}
           </div>
           {totalPages > 1 ? (
-            <nav className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3" aria-label="Project pagination">
-              <button type="button" disabled={page <= 1 || loading} onClick={() => setPage((current) => Math.max(1, current - 1))} className="rounded-lg border border-slate-700 px-3 py-2 text-sm disabled:opacity-40">Previous</button>
-              <span className="text-sm text-slate-400">Page {page} of {totalPages} · {total} projects</span>
-              <button type="button" disabled={page >= totalPages || loading} onClick={() => setPage((current) => current + 1)} className="rounded-lg border border-slate-700 px-3 py-2 text-sm disabled:opacity-40">Next</button>
+            <nav
+              className="flex items-center justify-between rounded-md border border-line bg-surface px-3 py-2"
+              aria-label="Project pagination"
+            >
+              <button
+                type="button"
+                disabled={page <= 1 || loading}
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                className={buttonClassName({ size: "sm" })}
+              >
+                Previous
+              </button>
+              <span className="text-xs text-secondary">
+                {refreshing ? "Updating… " : ""}Page {page} of {totalPages} ·{" "}
+                {total} projects
+              </span>
+              <button
+                type="button"
+                disabled={page >= totalPages || loading}
+                onClick={() => setPage((current) => current + 1)}
+                className={buttonClassName({ size: "sm" })}
+              >
+                Next
+              </button>
             </nav>
           ) : null}
         </div>

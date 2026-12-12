@@ -6,6 +6,9 @@ import {
 } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { HttpAdapterHost } from '@nestjs/core';
+import compression from 'compression';
+import type { NextFunction, Request, Response } from 'express';
+import helmet from 'helmet';
 import { ApiExceptionFilter } from './common/http/api-exception.filter.js';
 
 function flattenValidationErrors(
@@ -34,6 +37,12 @@ export function configureApp(
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  app.use(helmet());
+  app.use(compression({ threshold: 1_024 }));
+  app.use((_request: Request, response: Response, next: NextFunction) => {
+    response.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   app.setGlobalPrefix('api');
   app.useGlobalPipes(
     new ValidationPipe({
@@ -52,5 +61,8 @@ export function configureApp(
   app.enableCors({
     origin: allowedOrigins,
     credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
+    maxAge: 86_400,
   });
 }

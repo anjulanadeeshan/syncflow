@@ -4,6 +4,7 @@ export type PublicUser = {
   id: string;
   email: string;
   name: string;
+  timezone: string;
   createdAt: Date;
   updatedAt: Date;
 };

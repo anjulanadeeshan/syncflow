@@ -43,11 +43,12 @@ export class TasksController {
   @Get('tasks')
   @RequireProjectPermission(PROJECT_PERMISSIONS.READ)
   list(
+    @CurrentUser() user: PublicUser,
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Param('projectId', ParseUUIDPipe) projectId: string,
     @Query() pagination: TaskPaginationDto,
   ) {
-    return this.tasks.list(organizationId, projectId, pagination);
+    return this.tasks.list(user.id, organizationId, projectId, pagination);
   }
 
   @Post('tasks')
@@ -80,13 +81,7 @@ export class TasksController {
     @Param('taskId', ParseUUIDPipe) taskId: string,
     @Body() input: UpdateTaskDto,
   ) {
-    return this.tasks.update(
-      user.id,
-      organizationId,
-      projectId,
-      taskId,
-      input,
-    );
+    return this.tasks.update(user.id, organizationId, projectId, taskId, input);
   }
 
   @Delete('tasks/:taskId')

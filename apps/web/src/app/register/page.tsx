@@ -70,16 +70,16 @@ export default function RegisterPage() {
       alternateHref="/login"
       alternateLabel="Sign in"
     >
-      <form method="post" className="space-y-5" onSubmit={handleSubmit}>
+      <form method="post" className="space-y-4" onSubmit={handleSubmit}>
         {error ? (
-          <div role="alert" className="rounded-lg border border-red-900/60 bg-red-950/50 px-3.5 py-3 text-sm text-red-300">
+          <div role="alert" className="rounded-md border border-red-900/60 bg-red-950/40 px-3 py-2.5 text-sm text-red-300">
             {error}
           </div>
         ) : null}
         <FormField label="Full name" name="name" autoComplete="name" minLength={2} maxLength={80} required disabled={submitting} error={fieldErrors.name} />
         <FormField label="Email address" name="email" type="email" autoComplete="email" maxLength={254} required disabled={submitting} error={fieldErrors.email} />
         <FormField label="Password" name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required disabled={submitting} error={fieldErrors.password} />
-        <p className="-mt-3 text-xs leading-5 text-slate-500">Use at least 12 characters with uppercase, lowercase, and a number.</p>
+        <p className="-mt-2 text-xs leading-5 text-muted">Use at least 12 characters with uppercase, lowercase, and a number.</p>
         <FormField label="Confirm password" name="confirmPassword" type="password" autoComplete="new-password" required disabled={submitting} error={fieldErrors.confirmPassword} />
         <SubmitButton loading={submitting}>Create account</SubmitButton>
       </form>

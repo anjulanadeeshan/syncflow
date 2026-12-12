@@ -78,6 +78,30 @@ export class TokenService {
     return sessionId;
   }
 
+  createPasswordResetToken(tokenId: string): string {
+    return `${tokenId}.${randomBytes(32).toString('base64url')}`;
+  }
+
+  getPasswordResetTokenId(token: string): string | null {
+    return this.getRefreshTokenSessionId(token);
+  }
+
+  hashPasswordResetToken(token: string): string {
+    // Domain-separated from refresh tokens so the two can never be confused.
+    return createHmac('sha256', this.refreshSecret)
+      .update(`password-reset:${token}`)
+      .digest('hex');
+  }
+
+  passwordResetTokenMatches(token: string, expectedHash: string): boolean {
+    const presented = Buffer.from(this.hashPasswordResetToken(token), 'hex');
+    const expected = Buffer.from(expectedHash, 'hex');
+    return (
+      presented.length === expected.length &&
+      timingSafeEqual(presented, expected)
+    );
+  }
+
   hashRefreshToken(token: string): string {
     return createHmac('sha256', this.refreshSecret).update(token).digest('hex');
   }

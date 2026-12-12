@@ -16,6 +16,7 @@ import {
   logout as logoutRequest,
   refreshSession,
   register as registerRequest,
+  updateProfile as updateProfileRequest,
 } from './api';
 import type { User } from './types';
 
@@ -29,6 +30,7 @@ type AuthContextValue = {
     password: string;
   }) => Promise<void>;
   logout: () => Promise<void>;
+  updateProfile: (input: { name?: string; timezone?: string }) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -87,9 +89,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const updateProfile = useCallback(
+    async (input: { name?: string; timezone?: string }) => {
+      const response = await updateProfileRequest(input);
+      setUser(response.user);
+    },
+    [],
+  );
+
   const value = useMemo(
-    () => ({ user, isLoading, login, register, logout }),
-    [user, isLoading, login, register, logout],
+    () => ({ user, isLoading, login, register, logout, updateProfile }),
+    [user, isLoading, login, register, logout, updateProfile],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

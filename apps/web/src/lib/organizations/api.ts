@@ -91,7 +91,7 @@ export function inviteMember(
   );
 }
 
-export function cancelInvitation(organizationId: string, invitationId: string) {
+export function removeInvitation(organizationId: string, invitationId: string) {
   return apiRequest<void>(
     `/organizations/${organizationId}/invitations/${invitationId}`,
     { method: 'DELETE' },

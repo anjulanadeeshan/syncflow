@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Prisma needs a URL to generate the client; no connection is made.
+  DATABASE_URL: postgresql://syncflow:syncflow@localhost:5432/syncflow?schema=public
+
+jobs:
+  api:
+    name: API (lint, types, unit, e2e)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: syncflow
+          POSTGRES_USER: syncflow
+          POSTGRES_PASSWORD: syncflow
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U syncflow -d syncflow"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL_TEST: postgresql://syncflow:syncflow@localhost:5432/syncflow_test?schema=public
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint --workspace=@syncflow/api
+      - name: Type check
+        run: npx tsc --noEmit -p tsconfig.json
+        working-directory: apps/api
+      - name: Unit tests
+        run: npm run test --workspace=@syncflow/api
+      - name: Build
+        run: npm run build --workspace=@syncflow/api
+      - name: End-to-end tests
+        run: npm run test:e2e --workspace=@syncflow/api
+
+  web:
+    name: Web (lint, types, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint --workspace=@syncflow/web
+      - name: Type check
+        run: npx tsc --noEmit
+        working-directory: apps/web
+      - name: Build
+        run: npm run build --workspace=@syncflow/web
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3001/api

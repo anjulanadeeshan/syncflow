@@ -65,7 +65,10 @@ describe('Tasks and subtasks (e2e)', () => {
     organizationId: string,
     creatorId: string,
     key: string,
-    extraMembers: Array<{ userId: string; role?: 'PROJECT_MANAGER' | 'MEMBER' }> = [],
+    extraMembers: Array<{
+      userId: string;
+      role?: 'PROJECT_MANAGER' | 'MEMBER';
+    }> = [],
   ) {
     return prisma.$transaction(async (transaction) => {
       const project = await transaction.project.create({
@@ -90,6 +93,38 @@ describe('Tasks and subtasks (e2e)', () => {
             userId: member.userId,
             role: member.role ?? ('MEMBER' as const),
           })),
+        ],
+      });
+      await transaction.workflowColumn.createMany({
+        data: [
+          {
+            projectId: project.id,
+            organizationId,
+            name: 'To Do',
+            rank: 1000,
+            status: 'TODO',
+          },
+          {
+            projectId: project.id,
+            organizationId,
+            name: 'In Progress',
+            rank: 2000,
+            status: 'IN_PROGRESS',
+          },
+          {
+            projectId: project.id,
+            organizationId,
+            name: 'In Review',
+            rank: 3000,
+            status: 'IN_PROGRESS',
+          },
+          {
+            projectId: project.id,
+            organizationId,
+            name: 'Done',
+            rank: 4000,
+            status: 'DONE',
+          },
         ],
       });
       return project;
@@ -145,9 +180,7 @@ describe('Tasks and subtasks (e2e)', () => {
       expect.objectContaining({ id: member.user.id }),
     ]);
 
-    await member.agent
-      .get(`${path}/tasks/${created.body.task.id}`)
-      .expect(200);
+    await member.agent.get(`${path}/tasks/${created.body.task.id}`).expect(200);
     const updated = await member.agent
       .patch(`${path}/tasks/${created.body.task.id}`)
       .set('X-CSRF-Token', member.csrfToken)
@@ -171,9 +204,7 @@ describe('Tasks and subtasks (e2e)', () => {
       .expect(204);
     const listed = await owner.agent.get(`${path}/tasks`).expect(200);
     expect(listed.body.tasks).toHaveLength(0);
-    await owner.agent
-      .get(`${path}/tasks/${created.body.task.id}`)
-      .expect(404);
+    await owner.agent.get(`${path}/tasks/${created.body.task.id}`).expect(404);
   });
 
   it('rejects assignees who are not current project members', async () => {
@@ -195,11 +226,7 @@ describe('Tasks and subtasks (e2e)', () => {
         role: 'MEMBER',
       },
     });
-    const project = await createProject(
-      organization.id,
-      owner.user.id,
-      'ASGN',
-    );
+    const project = await createProject(organization.id, owner.user.id, 'ASGN');
     const path = basePath(organization.id, project.id);
 
     for (const invalidUserId of [
@@ -222,11 +249,7 @@ describe('Tasks and subtasks (e2e)', () => {
       'Subtask Team',
       'subtask-team',
     );
-    const project = await createProject(
-      organization.id,
-      owner.user.id,
-      'SUB',
-    );
+    const project = await createProject(organization.id, owner.user.id, 'SUB');
     const path = basePath(organization.id, project.id);
     const createdTask = await owner.agent
       .post(`${path}/tasks`)
@@ -274,7 +297,10 @@ describe('Tasks and subtasks (e2e)', () => {
 
   it('isolates tasks across projects and organizations', async () => {
     const firstOwner = await register('first-task-owner@example.com', 'First');
-    const secondOwner = await register('second-task-owner@example.com', 'Second');
+    const secondOwner = await register(
+      'second-task-owner@example.com',
+      'Second',
+    );
     const outsider = await register('no-task-access@example.com', 'No Access');
     const firstOrganization = await createOrganization(
       firstOwner,
@@ -335,11 +361,7 @@ describe('Tasks and subtasks (e2e)', () => {
       'Pagination Team',
       'pagination-team',
     );
-    const project = await createProject(
-      organization.id,
-      owner.user.id,
-      'PAGE',
-    );
+    const project = await createProject(organization.id, owner.user.id, 'PAGE');
     const path = basePath(organization.id, project.id);
 
     await owner.agent

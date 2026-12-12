@@ -92,9 +92,18 @@ describe('Projects (e2e)', () => {
       taskCount: 0,
     });
     expect(created.body.project.workflowColumns).toEqual([
-      expect.objectContaining({ name: 'To do', rank: 1000 }),
-      expect.objectContaining({ name: 'In progress', rank: 2000 }),
-      expect.objectContaining({ name: 'Done', rank: 3000 }),
+      expect.objectContaining({ name: 'To Do', rank: 1000, status: 'TODO' }),
+      expect.objectContaining({
+        name: 'In Progress',
+        rank: 2000,
+        status: 'IN_PROGRESS',
+      }),
+      expect.objectContaining({
+        name: 'In Review',
+        rank: 3000,
+        status: 'IN_PROGRESS',
+      }),
+      expect.objectContaining({ name: 'Done', rank: 4000, status: 'DONE' }),
     ]);
 
     const listed = await owner.agent
@@ -145,7 +154,10 @@ describe('Projects (e2e)', () => {
 
   it('manages project membership and protects the last manager', async () => {
     const owner = await register('manager-owner@example.com', 'Manager Owner');
-    const member = await register('project-member@example.com', 'Project Member');
+    const member = await register(
+      'project-member@example.com',
+      'Project Member',
+    );
     const outsider = await register('member-outsider@example.com', 'Outsider');
     const organization = await createOrganization(
       owner,

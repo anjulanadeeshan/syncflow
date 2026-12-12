@@ -27,7 +27,8 @@
     "mail:up": "docker compose up -d mailpit",
     "dev:services": "docker compose up -d postgres mailpit",
     "db:down": "docker compose down",
-    "db:logs": "docker compose logs -f postgres"
+    "db:logs": "docker compose logs -f postgres",
+    "db:seed": "npm run db:seed --workspace=@syncflow/api"
   },
   "devDependencies": {
     "concurrently": "^10.0.7"

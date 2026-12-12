@@ -15,10 +15,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { TASK_PRIORITIES, TASK_STATUSES } from '../task.types.js';
-import type {
-  TaskPriorityValue,
-  TaskStatusValue,
-} from '../task.types.js';
+import type { TaskPriorityValue, TaskStatusValue } from '../task.types.js';
 
 export class UpdateTaskDto {
   @Type(() => Number)
@@ -62,4 +59,11 @@ export class UpdateTaskDto {
   @ArrayMaxSize(50)
   @IsUUID('4', { each: true })
   assigneeIds?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @ArrayMaxSize(50)
+  @IsUUID('4', { each: true })
+  labelIds?: string[];
 }

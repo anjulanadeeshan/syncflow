@@ -48,17 +48,17 @@ Both `PROJECT_MANAGER` and project `MEMBER` may work with ordinary tasks under t
 
 ## API routes
 
-| Method | Route suffix | Purpose |
-| --- | --- | --- |
-| `GET` | `/task-members` | List current project members available for assignment. |
-| `GET` | `/tasks` | List active tasks with bounded pagination. |
-| `POST` | `/tasks` | Create a task and its assignees transactionally. |
-| `GET` | `/tasks/:taskId` | Read one active task. |
-| `PATCH` | `/tasks/:taskId` | Update fields and optionally replace assignees. |
-| `DELETE` | `/tasks/:taskId?version=N` | Archive a task. |
-| `POST` | `/tasks/:taskId/subtasks` | Add an ordered subtask. |
-| `PATCH` | `/tasks/:taskId/subtasks/:subtaskId` | Edit or complete a subtask. |
-| `DELETE` | `/tasks/:taskId/subtasks/:subtaskId?version=N` | Delete a subtask. |
+| Method   | Route suffix                                   | Purpose                                                |
+| -------- | ---------------------------------------------- | ------------------------------------------------------ |
+| `GET`    | `/task-members`                                | List current project members available for assignment. |
+| `GET`    | `/tasks`                                       | List active tasks with bounded pagination.             |
+| `POST`   | `/tasks`                                       | Create a task and its assignees transactionally.       |
+| `GET`    | `/tasks/:taskId`                               | Read one active task.                                  |
+| `PATCH`  | `/tasks/:taskId`                               | Update fields and optionally replace assignees.        |
+| `DELETE` | `/tasks/:taskId?version=N`                     | Archive a task.                                        |
+| `POST`   | `/tasks/:taskId/subtasks`                      | Add an ordered subtask.                                |
+| `PATCH`  | `/tasks/:taskId/subtasks/:subtaskId`           | Edit or complete a subtask.                            |
+| `DELETE` | `/tasks/:taskId/subtasks/:subtaskId?version=N` | Delete a subtask.                                      |
 
 Task list queries accept `page`, `limit`, and optional `priority` and `status` filters. Results are ordered deterministically by most recent update and task number.
 
@@ -88,6 +88,6 @@ It provides:
 
 The API remains the authorization source of truth. Frontend state never grants project access.
 
-## Deferred Kanban integration
+## Kanban integration
 
-`workflowColumnId` is nullable during Module 5. Module 6 will assign tasks to active workflow columns, persist board ordering, validate column transitions, and provide drag-and-drop plus keyboard movement. The current status remains usable until that integration is added.
+Module 7 makes `workflowColumnId` and task rank required. Task creation selects an active project column, while dedicated board APIs persist drag-and-drop and accessible keyboard/fallback movement. Column status mappings keep the existing task status filter compatible with configurable workflows. See [Kanban Board](./kanban-board.md).

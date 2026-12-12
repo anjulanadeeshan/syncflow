@@ -1,23 +1,24 @@
-'use client';
+import { Suspense } from "react";
+import { ProjectSettings } from "@/components/projects/project-settings";
+import { RouteLoading } from "@/components/ui/feedback";
 
-import { Suspense } from 'react';
-import { useParams } from 'next/navigation';
-import { ProjectSettings } from '@/components/projects/project-settings';
+type ProjectSettingsPageProps = {
+  params: Promise<{ organizationId: string; projectId: string }>;
+};
 
-function ProjectSettingsRoute() {
-  const params = useParams<{ organizationId: string; projectId: string }>();
+async function ProjectSettingsContent({
+  params,
+}: ProjectSettingsPageProps) {
+  const { organizationId, projectId } = await params;
   return (
-    <ProjectSettings
-      organizationId={params.organizationId}
-      projectId={params.projectId}
-    />
+    <ProjectSettings organizationId={organizationId} projectId={projectId} />
   );
 }
 
-export default function ProjectSettingsPage() {
+export default function ProjectSettingsPage(props: ProjectSettingsPageProps) {
   return (
-    <Suspense fallback={<main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-400">Loading project settings…</main>}>
-      <ProjectSettingsRoute />
+    <Suspense fallback={<RouteLoading label="Loading project settings…" />}>
+      <ProjectSettingsContent {...props} />
     </Suspense>
   );
 }

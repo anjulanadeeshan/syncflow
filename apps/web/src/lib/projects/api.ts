@@ -39,7 +39,16 @@ export function getProject(organizationId: string, projectId: string) {
 export function updateProject(
   organizationId: string,
   projectId: string,
-  input: { name?: string; key?: string; description?: string | null },
+  input: {
+    name?: string;
+    key?: string;
+    description?: string | null;
+    status?: 'PLANNING' | 'ACTIVE' | 'ON_HOLD' | 'COMPLETED';
+    color?: string;
+    pinned?: boolean;
+    startDate?: string | null;
+    targetDate?: string | null;
+  },
 ) {
   return apiRequest<{ project: ProjectDetails }>(
     `${projectsPath(organizationId)}/${projectId}`,

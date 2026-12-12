@@ -13,10 +13,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { TASK_PRIORITIES, TASK_STATUSES } from '../task.types.js';
-import type {
-  TaskPriorityValue,
-  TaskStatusValue,
-} from '../task.types.js';
+import type { TaskPriorityValue, TaskStatusValue } from '../task.types.js';
 
 export class CreateTaskDto {
   @Transform(({ value }: { value: unknown }) =>
@@ -43,6 +40,10 @@ export class CreateTaskDto {
   status: TaskStatusValue = 'TODO';
 
   @IsOptional()
+  @IsUUID('4')
+  workflowColumnId?: string;
+
+  @IsOptional()
   @ValidateIf((_object, value: unknown) => value !== null)
   @IsISO8601({ strict: true })
   dueDate?: string | null;
@@ -53,4 +54,11 @@ export class CreateTaskDto {
   @ArrayMaxSize(50)
   @IsUUID('4', { each: true })
   assigneeIds: string[] = [];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @ArrayMaxSize(50)
+  @IsUUID('4', { each: true })
+  labelIds: string[] = [];
 }

@@ -1,16 +1,22 @@
-import { Suspense } from 'react';
-import { ProjectTasksRoute } from '@/components/tasks/project-tasks-route';
+import { Suspense } from "react";
+import { ProjectTasks } from "@/components/tasks/project-tasks";
+import { RouteLoading } from "@/components/ui/feedback";
 
-export default function ProjectTasksPage() {
+type ProjectTasksPageProps = {
+  params: Promise<{ organizationId: string; projectId: string }>;
+};
+
+async function ProjectTasksContent({
+  params,
+}: ProjectTasksPageProps) {
+  const { organizationId, projectId } = await params;
+  return <ProjectTasks organizationId={organizationId} projectId={projectId} />;
+}
+
+export default function ProjectTasksPage(props: ProjectTasksPageProps) {
   return (
-    <Suspense
-      fallback={
-        <main className="flex min-h-screen items-center justify-center bg-slate-950 text-slate-400">
-          Loading project tasks…
-        </main>
-      }
-    >
-      <ProjectTasksRoute />
+    <Suspense fallback={<RouteLoading label="Loading project tasks…" />}>
+      <ProjectTasksContent {...props} />
     </Suspense>
   );
 }
