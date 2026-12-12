@@ -113,7 +113,7 @@ syncflow/
 
 Done: dashboard and My tasks, templates, milestones, time tracking, logbook, supervisor link, notes and links, learning tracker, certificates and skills, password reset, OpenAPI docs, browser tests with accessibility checks.
 
-Planned (see [docs/personal-development-plan.md](docs/personal-development-plan.md)): reminders and a calendar view, recurring tasks, a command palette, a public portfolio profile, Dockerfiles for the full stack, and a hosted demo.
+Planned (see [docs/personal-development-plan.md](docs/personal-development-plan.md)): reminders and a calendar view, recurring tasks, a command palette, a public portfolio profile, Dockerfiles for the full stack, and a hosted demo (see [docs/deployment.md](docs/deployment.md)).
 
 ## Environment variables
 

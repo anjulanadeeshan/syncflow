@@ -25,6 +25,22 @@ describe('validateEnvironment', () => {
     ).toThrow(/NODE_ENV/);
   });
 
+  it('trusts no proxy by default and only a small whole number of hops', () => {
+    expect(validateEnvironment(productionEnvironment).TRUST_PROXY_HOPS).toBe(0);
+    expect(
+      validateEnvironment({ ...productionEnvironment, TRUST_PROXY_HOPS: '2' })
+        .TRUST_PROXY_HOPS,
+    ).toBe(2);
+    for (const value of ['-1', '1.5', '6', 'true']) {
+      expect(() =>
+        validateEnvironment({
+          ...productionEnvironment,
+          TRUST_PROXY_HOPS: value,
+        }),
+      ).toThrow(/TRUST_PROXY_HOPS/);
+    }
+  });
+
   it('accepts exact comma-separated HTTP origins', () => {
     const result = validateEnvironment({
       ...productionEnvironment,

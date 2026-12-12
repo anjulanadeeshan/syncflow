@@ -1,0 +1,41 @@
+# Render blueprint for the API. The web app is deployed separately (docs/deployment.md).
+# Values marked `sync: false` are typed into the Render dashboard and never committed.
+services:
+  - type: web
+    name: syncflow-api
+    runtime: node
+    plan: free
+    region: singapore
+    # Dev dependencies hold the Nest and Prisma CLIs needed to build and migrate.
+    buildCommand: npm ci --include=dev && npm run build --workspace=@syncflow/api && npm run db:migrate:deploy
+    startCommand: npm run start:prod --workspace=@syncflow/api
+    healthCheckPath: /api/health/ready
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: WEB_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: AUTH_ACCESS_SECRET
+        generateValue: true
+      - key: AUTH_REFRESH_SECRET
+        generateValue: true
+      - key: INVITATION_TOKEN_SECRET
+        generateValue: true
+      - key: MAIL_PROVIDER
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM_EMAIL
+        sync: false
+      - key: MAIL_FROM_NAME
+        value: SyncFlow

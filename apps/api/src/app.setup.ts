@@ -38,6 +38,13 @@ export function configureApp(
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  // Behind a proxy, rate limits must count the visitor's address, not the proxy's.
+  // Only the configured number of proxies is trusted, because clients can forge the header.
+  const proxyHops = configService.get<number>('TRUST_PROXY_HOPS') ?? 0;
+  if (proxyHops > 0) {
+    app.getHttpAdapter().getInstance().set('trust proxy', proxyHops);
+  }
+
   // Swagger UI needs inline scripts, so it gets a relaxed policy on its own path only.
   const strict = helmet();
   const docs = helmet({ contentSecurityPolicy: false });
