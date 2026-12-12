@@ -135,8 +135,10 @@ jobs:
       - name: Start API and web
         run: |
           nohup npm run start:prod --workspace=@syncflow/api > api.log 2>&1 &
-          nohup npm run start --workspace=@syncflow/web > web.log 2>&1 &
-          npx --yes wait-on --timeout 120000 http-get://localhost:3001/api/health/ready http://localhost:3000/login
+          # The job's PORT is the API's. Without an override, the web app would take it too.
+          PORT=3000 nohup npm run start --workspace=@syncflow/web > web.log 2>&1 &
+          npx --yes wait-on --timeout 120000 http-get://localhost:3001/api/health/ready http://localhost:3000/login \
+            || { echo '--- api.log'; cat api.log; echo '--- web.log'; cat web.log; exit 1; }
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
         working-directory: apps/e2e
