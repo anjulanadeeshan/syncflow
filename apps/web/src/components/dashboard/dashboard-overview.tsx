@@ -5,6 +5,7 @@ import { AlertTriangle, CalendarClock, CheckCircle2, FolderKanban, ListTodo, Pin
 import { getDashboard } from '@/lib/dashboard/api';
 import { getLearningSummary } from '@/lib/learning/api';
 import { ProgressBar, formatMinutes } from '@/components/learning/learning-ui';
+import { countdownLabel } from '@/components/project-work/milestones-view';
 import { useCachedResource } from '@/lib/dashboard/use-cached-resource';
 import type { Dashboard } from '@/lib/dashboard/types';
 import { cn } from '@/lib/ui/cn';
@@ -46,6 +47,29 @@ function CompletionTrend({ trend }: { trend: Dashboard['completionTrend'] }) {
         ))}
       </div>
     </div>
+  );
+}
+
+function MilestonesCard({ milestones }: { milestones: Dashboard['milestones'] }) {
+  if (milestones.length === 0) return null;
+  const tone = { OVERDUE: 'text-red-300', DUE_SOON: 'text-amber-300', UPCOMING: 'text-secondary' } as const;
+  return (
+    <Card title="Milestones">
+      <ul className="divide-y divide-line">
+        {milestones.map((milestone) => (
+          <li key={milestone.id}>
+            <Link href={`${projectHref(milestone.organizationId, milestone.project.id)}/milestones`} className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-elevated">
+              <span className="flex min-w-0 items-center gap-2 text-sm">
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: milestone.project.color }} aria-hidden="true" />
+                <span className="truncate">{milestone.title}</span>
+                <span className="shrink-0 text-xs text-muted">{milestone.project.key}</span>
+              </span>
+              <span className={`shrink-0 text-xs tabular-nums ${tone[milestone.state]}`}>{countdownLabel(milestone)}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
@@ -208,6 +232,8 @@ export function DashboardOverview() {
         </Card>
         <Card title="Completed per day"><CompletionTrend trend={data.completionTrend} /></Card>
       </div>
+
+      <MilestonesCard milestones={data.milestones} />
 
       <LearningSnapshot />
 

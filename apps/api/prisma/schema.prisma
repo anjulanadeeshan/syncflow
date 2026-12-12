@@ -36,6 +36,12 @@ model User {
   comments                    Comment[]            @relation("CommentAuthor")
   activityLogs                ActivityLog[]        @relation("ActivityActor")
 
+  timeEntries    TimeEntry[]        @relation("TimeEntryUser")
+  logbookEntries LogbookEntry[]     @relation("LogbookUser")
+  projectNotes   ProjectNote[]      @relation("NoteAuthor")
+  projectLinks   ProjectLink[]      @relation("LinkAuthor")
+  shareLinks     ProjectShareLink[] @relation("ShareCreator")
+
   @@map("users")
 }
 
@@ -110,28 +116,34 @@ model OrganizationMember {
 }
 
 model Project {
-  id              String           @id @default(uuid()) @db.Uuid
-  organizationId  String           @map("organization_id") @db.Uuid
-  name            String           @db.VarChar(120)
-  key             String           @db.VarChar(10)
-  description     String?          @db.Text
-  createdById     String           @map("created_by_id") @db.Uuid
-  status          ProjectStatus    @default(ACTIVE)
-  color           String           @default("#6366f1") @db.VarChar(7)
-  pinned          Boolean          @default(false)
-  startDate       DateTime?        @map("start_date") @db.Timestamptz(3)
-  targetDate      DateTime?        @map("target_date") @db.Timestamptz(3)
-  archivedAt      DateTime?        @map("archived_at") @db.Timestamptz(3)
-  nextTaskNumber  Int              @default(1) @map("next_task_number")
-  boardVersion    Int              @default(1) @map("board_version")
-  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
-  organization    Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy       User             @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  id              String             @id @default(uuid()) @db.Uuid
+  organizationId  String             @map("organization_id") @db.Uuid
+  name            String             @db.VarChar(120)
+  key             String             @db.VarChar(10)
+  description     String?            @db.Text
+  createdById     String             @map("created_by_id") @db.Uuid
+  status          ProjectStatus      @default(ACTIVE)
+  color           String             @default("#6366f1") @db.VarChar(7)
+  pinned          Boolean            @default(false)
+  startDate       DateTime?          @map("start_date") @db.Timestamptz(3)
+  targetDate      DateTime?          @map("target_date") @db.Timestamptz(3)
+  archivedAt      DateTime?          @map("archived_at") @db.Timestamptz(3)
+  nextTaskNumber  Int                @default(1) @map("next_task_number")
+  boardVersion    Int                @default(1) @map("board_version")
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  organization    Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy       User               @relation("ProjectCreator", fields: [createdById], references: [id], onDelete: Restrict)
   memberships     ProjectMember[]
   workflowColumns WorkflowColumn[]
   tasks           Task[]
   labels          Label[]
+  milestones      Milestone[]
+  timeEntries     TimeEntry[]
+  logbookEntries  LogbookEntry[]
+  notes           ProjectNote[]
+  links           ProjectLink[]
+  shareLinks      ProjectShareLink[]
 
   @@unique([organizationId, key])
   @@unique([id, organizationId])
@@ -206,6 +218,8 @@ model Task {
   labelAssignments TaskLabel[]
   comments         Comment[]
   activityLogs     ActivityLog[]
+  timeEntries      TimeEntry[]
+  notes            ProjectNote[]
 
   @@unique([projectId, number])
   @@unique([id, projectId, organizationId])
@@ -560,4 +574,124 @@ model SkillLevelHistory {
 
   @@index([skillId, recordedAt])
   @@map("skill_level_history")
+}
+
+model Milestone {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  projectId      String    @map("project_id") @db.Uuid
+  title          String    @db.VarChar(160)
+  description    String?   @db.Text
+  dueDate        DateTime  @map("due_date") @db.Date
+  completedAt    DateTime? @map("completed_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project        Project   @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  @@index([projectId, dueDate])
+  @@index([organizationId, completedAt, dueDate])
+  @@map("milestones")
+}
+
+/// Time logged by one member against a project (and optionally a task).
+/// A row with `timerStartedAt` set is a running timer; stopping it fills `minutes`.
+model TimeEntry {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  projectId      String    @map("project_id") @db.Uuid
+  taskId         String?   @map("task_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  workedOn       DateTime  @map("worked_on") @db.Date
+  minutes        Int       @default(0)
+  timerStartedAt DateTime? @map("timer_started_at") @db.Timestamptz(3)
+  note           String?   @db.VarChar(500)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project        Project   @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  task           Task?     @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  user           User      @relation("TimeEntryUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, workedOn])
+  @@index([projectId, userId, workedOn])
+  @@index([taskId])
+  @@index([userId, timerStartedAt])
+  @@map("time_entries")
+}
+
+/// One reflection per user, project and week. The rest of a logbook week is computed.
+model LogbookEntry {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  projectId      String   @map("project_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  weekStart      DateTime @map("week_start") @db.Date
+  reflection     String   @db.Text
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project        Project  @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  user           User     @relation("LogbookUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, userId, weekStart])
+  @@index([userId, weekStart])
+  @@map("logbook_entries")
+}
+
+/// A Markdown note on a project, optionally pinned to one task.
+model ProjectNote {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  projectId      String   @map("project_id") @db.Uuid
+  taskId         String?  @map("task_id") @db.Uuid
+  authorId       String   @map("author_id") @db.Uuid
+  title          String   @db.VarChar(160)
+  body           String   @db.Text
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  project        Project  @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  task           Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  author         User     @relation("NoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, updatedAt])
+  @@index([taskId])
+  @@map("project_notes")
+}
+
+/// A reference attached to a project: paper, repository, docs, or anything else.
+model ProjectLink {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  projectId      String   @map("project_id") @db.Uuid
+  createdById    String   @map("created_by_id") @db.Uuid
+  title          String   @db.VarChar(160)
+  url            String   @db.VarChar(2000)
+  kind           String   @db.VarChar(20)
+  note           String?  @db.VarChar(500)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  project        Project  @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  createdBy      User     @relation("LinkAuthor", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@map("project_links")
+}
+
+/// A read-only, expiring link to one project's progress. Only the SHA-256 of the
+/// token is stored; the token itself is shown once, when the link is created.
+model ProjectShareLink {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  projectId      String    @map("project_id") @db.Uuid
+  createdById    String    @map("created_by_id") @db.Uuid
+  tokenHash      String    @unique @map("token_hash") @db.VarChar(64)
+  label          String    @db.VarChar(100)
+  includeLogbook Boolean   @default(true) @map("include_logbook")
+  expiresAt      DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt      DateTime? @map("revoked_at") @db.Timestamptz(3)
+  lastViewedAt   DateTime? @map("last_viewed_at") @db.Timestamptz(3)
+  viewCount      Int       @default(0) @map("view_count")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  project        Project   @relation(fields: [projectId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  createdBy      User      @relation("ShareCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+  @@map("project_share_links")
 }

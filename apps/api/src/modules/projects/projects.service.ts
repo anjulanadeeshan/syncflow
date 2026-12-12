@@ -4,6 +4,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { localDateString } from '../dashboard/dashboard.time.js';
+import { applyProjectTemplate, findTemplate } from '../project-work/project-templates.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infrastructure/database/prisma.service.js';
 import {
@@ -96,6 +98,26 @@ export class ProjectsService {
               ...column,
             })),
           });
+          const template = input.templateId
+            ? findTemplate(input.templateId)
+            : undefined;
+          if (template) {
+            const todoColumn = await transaction.workflowColumn.findFirstOrThrow({
+              where: { projectId: created.id, status: 'TODO' },
+              orderBy: { rank: 'asc' },
+            });
+            await applyProjectTemplate(transaction, {
+              template,
+              organizationId,
+              projectId: created.id,
+              actorId,
+              todoColumnId: todoColumn.id,
+              start: input.startDate
+                ? input.startDate.slice(0, 10)
+                : localDateString(new Date(), 'UTC'),
+              target: input.targetDate ? input.targetDate.slice(0, 10) : null,
+            });
+          }
           return this.findProjectDetails(
             transaction,
             organizationId,

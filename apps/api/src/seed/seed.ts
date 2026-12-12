@@ -18,6 +18,7 @@ import argon2 from 'argon2';
 import { PrismaClient } from '../generated/prisma/client.js';
 import { localDateString } from '../modules/dashboard/dashboard.time.js';
 import { addDays } from '../modules/learning/learning.stats.js';
+import { mondayOf } from '../modules/project-work/week.js';
 import { DEFAULT_WORKFLOW_COLUMNS } from '../modules/projects/project.types.js';
 
 const DEMO_EMAIL = process.env.SEED_DEMO_EMAIL ?? 'demo@syncflow.local';
@@ -166,6 +167,90 @@ function createClient(): PrismaClient {
     url.searchParams.set('uselibpqcompat', 'true');
   }
   return new PrismaClient({ adapter: new PrismaPg({ connectionString: url.toString() }) });
+}
+
+/** Milestones, a fortnight of tracked time and a couple of logbook reflections. */
+async function seedProjectWork(
+  prisma: PrismaClient,
+  organizationId: string,
+  userId: string,
+  projectIds: Map<string, string>,
+  random: () => number,
+) {
+  const today = localDateString(new Date(), 'Asia/Colombo');
+  const due = (offset: number) => new Date(`${addDays(today, offset)}T00:00:00.000Z`);
+  const id = (key: string) => projectIds.get(key)!;
+
+  const milestones = [
+    { key: 'THS', title: 'Proposal approved', offset: -60, done: true },
+    { key: 'THS', title: 'Literature review done', offset: -20, done: true },
+    { key: 'THS', title: 'Interim report', offset: 9, done: false },
+    { key: 'THS', title: 'Prototype demo', offset: 30, done: false },
+    { key: 'THS', title: 'Final report submitted', offset: 75, done: false },
+    { key: 'THS', title: 'Viva', offset: 90, done: false },
+    { key: 'SYN', title: 'Public demo online', offset: 21, done: false },
+    { key: 'CLD', title: 'Capstone quiz', offset: 5, done: false },
+    { key: 'WEB', title: 'Portfolio launch', offset: -3, done: false },
+  ];
+  await prisma.milestone.createMany({
+    data: milestones.map((milestone) => ({
+      organizationId,
+      projectId: id(milestone.key),
+      title: milestone.title,
+      dueDate: due(milestone.offset),
+      completedAt: milestone.done ? new Date(Date.now() + (milestone.offset + 1) * DAY) : null,
+    })),
+  });
+
+  let timeEntries = 0;
+  for (let daysAgo = 0; daysAgo < 14; daysAgo += 1) {
+    const weekday = new Date(`${addDays(today, -daysAgo)}T00:00:00Z`).getUTCDay();
+    if ((weekday === 0 || weekday === 6) && random() > 0.4) continue;
+    for (const key of ['THS', 'SYN']) {
+      if (random() > 0.6) continue;
+      await prisma.timeEntry.create({
+        data: {
+          organizationId,
+          projectId: id(key),
+          userId,
+          workedOn: due(-daysAgo),
+          minutes: 30 + Math.floor(random() * 8) * 15,
+          note: key === 'THS' ? 'Thesis writing' : 'SyncFlow development',
+        },
+      });
+      timeEntries += 1;
+    }
+  }
+
+  const thisWeek = mondayOf(today);
+  await prisma.logbookEntry.createMany({
+    data: [
+      { weekStart: addDays(thisWeek, -14), text: 'Agreed the methodology with my supervisor. Started reading papers on scheduling. Need to narrow the scope of the evaluation.' },
+      { weekStart: addDays(thisWeek, -7), text: 'Finished the literature review draft and sent it for feedback. The prototype scheduler works for the simple case. Next week: edge cases and tests.' },
+    ].map((entry) => ({
+      organizationId,
+      projectId: id('THS'),
+      userId,
+      weekStart: new Date(`${entry.weekStart}T00:00:00.000Z`),
+      reflection: entry.text,
+    })),
+  });
+
+  await prisma.projectNote.createMany({
+    data: [
+      { title: 'Supervisor meeting 2', body: '## Agenda\n- Scope of the evaluation\n- Dataset access\n\n## Actions\n- Send the revised outline by Friday\n- Book a second reader' },
+      { title: 'Reading notes: scheduling papers', body: 'Three approaches compared:\n1. Greedy heuristics (fast, no guarantees)\n2. Integer programming (optimal, slow)\n3. Metaheuristics (good trade-off)\n\nUse (3) as the baseline.' },
+    ].map((note) => ({ organizationId, projectId: id('THS'), authorId: userId, ...note })),
+  });
+  await prisma.projectLink.createMany({
+    data: [
+      { title: 'Survey of scheduling algorithms', url: 'https://example.com/papers/scheduling-survey', kind: 'PAPER', note: 'Core of chapter 2' },
+      { title: 'Thesis prototype repository', url: 'https://example.com/git/thesis-prototype', kind: 'REPOSITORY', note: null },
+      { title: 'University dissertation guidelines', url: 'https://example.com/docs/dissertation-guidelines', kind: 'DOCS', note: 'Formatting rules and deadlines' },
+    ].map((link) => ({ organizationId, projectId: id('THS'), createdById: userId, ...link })),
+  });
+
+  return { milestones: milestones.length, timeEntries, reflections: 2 };
 }
 
 /** Personal skills and learning data: courses, a month of study, certificates, skills. */
@@ -347,6 +432,7 @@ async function main() {
     });
 
     let taskCount = 0;
+    const projectIds = new Map<string, string>();
     for (const spec of PROJECTS) {
       const project = await prisma.project.create({
         data: {
@@ -367,6 +453,7 @@ async function main() {
         },
       });
 
+      projectIds.set(spec.key, project.id);
       const columns = new Map<Kind, { id: string; status: 'TODO' | 'IN_PROGRESS' | 'DONE' }>();
       const kinds: Kind[] = ['todo', 'doing', 'review', 'done'];
       for (const [index, definition] of DEFAULT_WORKFLOW_COLUMNS.entries()) {
@@ -471,9 +558,11 @@ async function main() {
       });
     }
 
+    const work = await seedProjectWork(prisma, organization.id, user.id, projectIds, random);
     const learning = await seedLearning(prisma, user.id, random);
 
     console.log(`Seeded ${PROJECTS.length} projects and ${taskCount} tasks.`);
+    console.log(`Seeded ${work.milestones} milestones, ${work.timeEntries} time entries and ${work.reflections} logbook reflections.`);
     console.log(`Seeded ${learning.courses} courses, ${learning.sessions} study sessions, ${learning.certificates} certificates and ${learning.skills} skills.`);
     console.log(`Sign in at http://localhost:3000/login as ${DEMO_EMAIL}`);
     console.log(

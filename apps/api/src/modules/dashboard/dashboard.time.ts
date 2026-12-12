@@ -92,3 +92,10 @@ export function localDateString(now: Date, timeZone: string): string {
   const p = localParts(now, zone);
   return `${String(p.year).padStart(4, '0')}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
 }
+
+/** The UTC instant at which the given YYYY-MM-DD local calendar day starts in the zone. */
+export function startOfLocalDate(date: string, timeZone: string): Date {
+  const zone = isValidTimeZone(timeZone) ? timeZone : 'UTC';
+  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
+  return startOfLocalDay(year, month, day, zone);
+}

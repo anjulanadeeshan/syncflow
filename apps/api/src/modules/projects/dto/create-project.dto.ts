@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsIn, IsISO8601, IsOptional, IsString, Length, Matches, MaxLength, ValidateIf } from 'class-validator';
+import { PROJECT_TEMPLATES } from '../../project-work/project-templates.js';
 import { PROJECT_STATUSES, type ProjectStatusValue } from '../project.types.js';
 
 export class CreateProjectDto {
@@ -40,6 +41,11 @@ export class CreateProjectDto {
   @IsOptional()
   @IsBoolean()
   pinned?: boolean;
+
+  /** Pre-creates labels, starter tasks and milestones. See project-work/project-templates.ts. */
+  @IsOptional()
+  @IsIn(PROJECT_TEMPLATES.map((template) => template.id))
+  templateId?: string;
 
   @IsOptional()
   @ValidateIf((_object, value: unknown) => value !== null)

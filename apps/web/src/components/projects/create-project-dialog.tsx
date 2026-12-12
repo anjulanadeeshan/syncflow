@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
 import { ApiError } from '@/lib/auth/api';
 import { createProject } from '@/lib/projects/api';
+import { listTemplates } from '@/lib/project-work/api';
+import type { ProjectTemplateSummary } from '@/lib/project-work/types';
 import type { ProjectDetails } from '@/lib/projects/types';
 
 export function CreateProjectDialog({
@@ -18,6 +20,13 @@ export function CreateProjectDialog({
   const nameInput = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [templates, setTemplates] = useState<ProjectTemplateSummary[]>([]);
+  const [templateId, setTemplateId] = useState('');
+  const chosen = templates.find((template) => template.id === templateId);
+
+  useEffect(() => {
+    listTemplates().then((response) => setTemplates(response.templates), () => undefined);
+  }, []);
 
   useEffect(() => {
     nameInput.current?.focus();
@@ -38,6 +47,7 @@ export function CreateProjectDialog({
         name: String(form.get('name') ?? '').trim(),
         key: String(form.get('key') ?? '').trim().toUpperCase(),
         description: String(form.get('description') ?? '').trim(),
+        ...(templateId ? { templateId } : {}),
       });
       onCreated(response.project);
     } catch (caught) {
@@ -88,6 +98,30 @@ export function CreateProjectDialog({
           {error ? (
             <div role="alert" className="rounded-md border border-red-900/60 bg-red-950/30 p-3 text-sm text-red-300">
               {error}
+            </div>
+          ) : null}
+          {templates.length ? (
+            <div>
+              <label className="block text-sm font-medium" htmlFor="project-template">
+                Start from
+              </label>
+              <select
+                id="project-template"
+                value={templateId}
+                onChange={(event) => setTemplateId(event.target.value)}
+                disabled={submitting}
+                className="mt-1.5 h-9 w-full rounded-md border border-line-strong bg-app px-3 text-sm outline-none focus:border-accent"
+              >
+                <option value="">Blank project</option>
+                {templates.map((template) => (
+                  <option key={template.id} value={template.id}>{template.name}</option>
+                ))}
+              </select>
+              {chosen ? (
+                <p className="mt-1.5 text-xs text-secondary">
+                  {chosen.description} Adds {chosen.taskCount} starter tasks, {chosen.milestoneCount} milestones and labels ({chosen.labels.join(', ')}).
+                </p>
+              ) : null}
             </div>
           ) : null}
           <label className="block text-sm font-medium">

@@ -21,7 +21,7 @@ export function listProjects(organizationId: string, page = 1, limit = 50) {
 
 export function createProject(
   organizationId: string,
-  input: { name: string; key: string; description?: string },
+  input: { name: string; key: string; description?: string; templateId?: string },
 ) {
   return apiRequest<{ project: ProjectDetails }>(
     projectsPath(organizationId),

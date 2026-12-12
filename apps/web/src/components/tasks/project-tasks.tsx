@@ -4,13 +4,18 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  BookOpen,
+  NotebookPen,
+  Share2,
   Columns3,
   Filter,
+  Flag,
   List,
   Plus,
   Search,
   Settings,
   Tags,
+  Timer,
   X,
 } from "lucide-react";
 import {
@@ -243,6 +248,23 @@ export function ProjectTasks({
       actions={
         project ? (
           <div className="flex flex-wrap items-center gap-2">
+            {[
+              { label: "Milestones", path: "milestones", icon: Flag },
+              { label: "Time", path: "time", icon: Timer },
+              { label: "Logbook", path: "logbook", icon: BookOpen },
+              { label: "Notes", path: "notes", icon: NotebookPen },
+              { label: "Share", path: "share", icon: Share2 },
+            ].map(({ label, path, icon: Icon }) => (
+              <Link
+                key={path}
+                href={`/organizations/${organizationId}/projects/${projectId}/${path}`}
+                className={buttonClassName({ variant: "secondary" })}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                <span className="hidden lg:inline">{label}</span>
+                <span className="sr-only lg:hidden">{label}</span>
+              </Link>
+            ))}
             <Link
               href={`/organizations/${organizationId}/projects/${projectId}/settings`}
               className={buttonClassName({ variant: "secondary" })}

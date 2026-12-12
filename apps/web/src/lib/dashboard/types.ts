@@ -49,6 +49,16 @@ export type DashboardActivity = {
   };
 };
 
+export type DashboardMilestone = {
+  id: string;
+  title: string;
+  dueDate: string;
+  daysLeft: number;
+  state: 'OVERDUE' | 'DUE_SOON' | 'UPCOMING';
+  organizationId: string;
+  project: { id: string; key: string; name: string; color: string };
+};
+
 export type Dashboard = {
   generatedAt: string;
   today: string;
@@ -64,6 +74,7 @@ export type Dashboard = {
   projects: DashboardProject[];
   attention: DashboardTaskCard[];
   upcoming: DashboardTaskCard[];
+  milestones: DashboardMilestone[];
   workloadByPriority: Record<TaskPriority, number>;
   completionTrend: Array<{ date: string; count: number }>;
   recentActivity: DashboardActivity[];

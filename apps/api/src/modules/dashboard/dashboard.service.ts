@@ -3,7 +3,10 @@ import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../infrastructure/database/prisma.service.js';
 import { TASK_PRIORITIES } from '../tasks/task.types.js';
 import type { MyTasksQueryDto } from './dto/my-tasks-query.dto.js';
-import { localDayBounds } from './dashboard.time.js';
+import { localDateString, localDayBounds } from './dashboard.time.js';
+import { toDateOnly } from '../learning/learning.helpers.js';
+import { addDays } from '../learning/learning.stats.js';
+import { daysUntil, milestoneState } from '../project-work/milestone-status.js';
 import { computeProjectHealth } from './project-health.js';
 
 const DAY_MS = 86_400_000;
@@ -58,6 +61,7 @@ export class DashboardService {
 
     if (projectIds.length === 0) return this.emptyDashboard(now, todayStart);
 
+    const todayDate = localDateString(now, timeZone);
     const inMyProjects = { projectId: { in: projectIds }, archivedAt: null };
     const open = { status: { not: 'DONE' as const } };
     const weekAhead = new Date(todayEnd.getTime() + 6 * DAY_MS);
@@ -78,6 +82,7 @@ export class DashboardService {
       upcoming,
       trendRows,
       activity,
+      milestoneRows,
     ] = await Promise.all([
       this.prisma.task.groupBy({
         by: ['projectId', 'status'],
@@ -161,6 +166,23 @@ export class DashboardService {
               project: { select: { id: true, key: true, color: true } },
             },
           },
+        },
+      }),
+      // Open milestones that are overdue or due within two months.
+      this.prisma.milestone.findMany({
+        where: {
+          projectId: { in: projectIds },
+          completedAt: null,
+          dueDate: { lte: toDateOnly(addDays(todayDate, 60)) },
+        },
+        orderBy: { dueDate: 'asc' },
+        take: 8,
+        select: {
+          id: true,
+          title: true,
+          dueDate: true,
+          organizationId: true,
+          project: { select: { id: true, key: true, name: true, color: true } },
         },
       }),
     ]);
@@ -272,6 +294,18 @@ export class DashboardService {
       projects: projectCards,
       attention,
       upcoming,
+      milestones: milestoneRows.map((row) => {
+        const dueDate = row.dueDate.toISOString().slice(0, 10);
+        return {
+          id: row.id,
+          title: row.title,
+          dueDate,
+          daysLeft: daysUntil(dueDate, todayDate),
+          state: milestoneState(dueDate, false, todayDate),
+          organizationId: row.organizationId,
+          project: row.project,
+        };
+      }),
       workloadByPriority: priorities,
       completionTrend,
       recentActivity: activity,
@@ -349,6 +383,7 @@ export class DashboardService {
       projects: [],
       attention: [],
       upcoming: [],
+      milestones: [],
       workloadByPriority: { LOW: 0, MEDIUM: 0, HIGH: 0, URGENT: 0 },
       completionTrend: [],
       recentActivity: [],
