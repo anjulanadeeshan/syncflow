@@ -10,12 +10,18 @@
   --border-strong: #3b3c42;
   --text: #ededf0;
   --text-secondary: #a1a1aa;
-  --text-muted: #71717a;
-  --accent: #6872d9;
+  --text-muted: #92929c; /* 4.5:1 or better on every surface (WCAG AA) */
+  --accent: #5560c8; /* button background: 4.5:1 with white or --text */
+  --accent-text: #8a93ee; /* accent used as text on dark surfaces: 4.5:1 or better */
   --accent-hover: #7680e3;
   --success: #22c55e;
   --warning: #eab308;
   --error: #ef4444;
+}
+
+/* Accent as text needs a lighter shade than accent as a background to stay legible. */
+.text-accent {
+  color: var(--accent-text);
 }
 
 @theme inline {

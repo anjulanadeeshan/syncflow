@@ -37,8 +37,8 @@ type NavigationItem = {
 
 function Brand({ collapsed = false }: { collapsed?: boolean }) {
   return (
-    <Link href="/dashboard" className="flex h-12 items-center gap-2.5 px-3" aria-label="SyncFlow dashboard">
-      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-accent text-xs font-semibold text-white">S</span>
+    <Link href="/dashboard" className="flex h-12 items-center gap-2.5 px-3" aria-label={collapsed ? "SyncFlow dashboard" : undefined}>
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-accent text-xs font-semibold text-white" aria-hidden="true">S</span>
       {!collapsed ? <span className="text-[15px] font-semibold tracking-tight text-foreground">SyncFlow</span> : null}
     </Link>
   );
@@ -241,7 +241,7 @@ export function DashboardShell({
   const sidebarFooter = (
     <div className="border-t border-line p-2">
       <div className={cn('flex items-center gap-2 rounded-md p-2', collapsed && 'justify-center px-0')}>
-        <Link href="/account" title="Account settings" aria-label="Account settings" className={cn('flex min-w-0 items-center gap-2 rounded-md hover:opacity-80', !collapsed && 'flex-1')}>
+        <Link href="/account" title="Account settings" aria-label={collapsed ? 'Account settings' : undefined} className={cn('flex min-w-0 items-center gap-2 rounded-md hover:opacity-80', !collapsed && 'flex-1')}>
           <Avatar name={user.name} className="h-7 w-7" />
           {!collapsed ? (
             <span className="min-w-0 flex-1">
@@ -292,7 +292,7 @@ export function DashboardShell({
             <WorkspaceNavigation collapsed={false} onNavigate={() => setMobileOpen(false)} />
             <div className="border-t border-line p-3">
               <div className="flex items-center gap-2">
-                <Link href="/account" onClick={() => setMobileOpen(false)} className="flex min-w-0 flex-1 items-center gap-2" aria-label="Account settings">
+                <Link href="/account" onClick={() => setMobileOpen(false)} className="flex min-w-0 flex-1 items-center gap-2" title="Account settings">
                   <Avatar name={user.name} />
                   <span className="min-w-0 flex-1 truncate text-sm">{user.name}</span>
                 </Link>
