@@ -55,9 +55,11 @@ jobs:
         run: npm run build --workspace=@syncflow/api
       - name: End-to-end tests
         run: npm run test:e2e --workspace=@syncflow/api
+      - name: Web server database tests
+        run: npm run test:db --workspace=@syncflow/web
 
   web:
-    name: Web (lint, types, build)
+    name: Web (lint, types, unit, build)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -73,6 +75,8 @@ jobs:
         # typegen creates Next's global route types (LayoutProps) on a clean checkout.
         run: npx next typegen && npx tsc --noEmit
         working-directory: apps/web
+      - name: Unit tests
+        run: npm run test --workspace=@syncflow/web
       - name: Build
         run: npm run build --workspace=@syncflow/web
         env:
@@ -97,10 +101,6 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-      mailpit:
-        image: axllent/mailpit:latest
-        ports:
-          - 1025:1025
     env:
       CI: "true"
       # Do not set NODE_ENV here: `next build` fails unless it can choose production itself.
@@ -109,12 +109,6 @@ jobs:
       CORS_ORIGIN: http://localhost:3000
       WEB_URL: http://localhost:3000
       DATABASE_URL: postgresql://syncflow:syncflow@localhost:5432/syncflow?schema=public
-      MAIL_PROVIDER: smtp
-      SMTP_HOST: localhost
-      SMTP_PORT: 1025
-      MAIL_FROM: SyncFlow <no-reply@syncflow.local>
-      MAIL_FROM_EMAIL: no-reply@syncflow.local
-      MAIL_FROM_NAME: SyncFlow
       NEXT_PUBLIC_API_URL: http://localhost:3001/api
     steps:
       - uses: actions/checkout@v4

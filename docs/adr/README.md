@@ -9,3 +9,4 @@ Short notes on why SyncFlow is built the way it is. Each record states the conte
 | [0003](0003-modular-monolith.md) | A modular monolith, not microservices |
 | [0004](0004-hashed-share-links.md) | Supervisor links as hashed bearer tokens |
 | [0005](0005-user-scoped-personal-data.md) | Personal learning data is scoped to the user, not the organization |
+| [0006](0006-api-inside-nextjs.md) | The API moves into the Next.js app |

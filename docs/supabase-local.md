@@ -34,8 +34,8 @@ current task transaction workflows.
 
 ## 3. Configure the untracked API environment
 
-Edit `apps/api/.env`. Keep all existing authentication, invitation, CORS, and
-Mailpit values, then replace only the database values:
+Edit `apps/api/.env`. Keep all existing authentication, invitation and CORS
+values, then replace only the database values:
 
 ```env
 # NestJS/Prisma runtime connection (Supabase Session pooler, port 5432)
@@ -76,16 +76,14 @@ authoring a new migration against a disposable development database.
 
 ## 5. Start local services
 
-PostgreSQL does not need to run locally for the application itself. Mailpit can
-still capture invitation emails:
+PostgreSQL does not need to run locally for the application itself:
 
 ```powershell
-npm run mail:up
 npm run dev
 ```
 
-Open the application at `http://localhost:3000`, the API health endpoint at
-`http://localhost:3001/api/health`, and Mailpit at `http://localhost:8025`.
+Open the application at `http://localhost:3000` and the API health endpoint at
+`http://localhost:3001/api/health`.
 
 ## 6. Run tests safely
 
@@ -112,7 +110,7 @@ DIRECT_URL=
 Then start the local services and API normally:
 
 ```powershell
-npm run dev:services
+npm run db:up
 npm run db:migrate
 npm run dev
 ```

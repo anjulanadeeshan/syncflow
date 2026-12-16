@@ -1,7 +1,6 @@
 import { apiRequest } from '@/lib/auth/api';
 import type {
   InvitationCreationResponse,
-  InvitationDeliveryMethod,
   OrganizationDetails,
   OrganizationInvitation,
   OrganizationMember,
@@ -81,7 +80,6 @@ export function inviteMember(
   input: {
     email: string;
     role: OrganizationRole;
-    delivery: InvitationDeliveryMethod;
   },
 ) {
   return apiRequest<InvitationCreationResponse>(

@@ -10,9 +10,6 @@ const productionEnvironment = {
   AUTH_REFRESH_SECRET: 'refresh-secret-with-at-least-32-characters',
   INVITATION_TOKEN_SECRET: 'invitation-secret-with-at-least-32-chars',
   WEB_URL: 'https://app.syncflow.example',
-  MAIL_PROVIDER: 'smtp',
-  SMTP_HOST: 'smtp.example',
-  MAIL_FROM: 'SyncFlow <no-reply@syncflow.example>',
 };
 
 describe('validateEnvironment', () => {

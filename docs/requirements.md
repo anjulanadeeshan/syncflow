@@ -67,7 +67,7 @@ Organization roles and project membership are intentionally separate. Organizati
 | --- | --- | --- |
 | AUTH-01 | A visitor can register with a unique normalized email address, name, and password. | Duplicate emails are rejected without revealing sensitive account details. |
 | AUTH-02 | A registered user can log in and log out using secure session handling. | Protected requests fail after logout or session expiry. |
-| AUTH-03 | A user can request and complete a password reset using a single-use, expiring token. | Stored reset tokens are hashed; completion invalidates prior active sessions. |
+| AUTH-03 | A signed-in user can change their password by giving the current one. (Email password reset was removed: SyncFlow sends no email.) | Completion revokes every other session. |
 | AUTH-04 | An authenticated user can retrieve and update permitted profile fields. | A user cannot update another user's profile. |
 | AUTH-05 | Protected HTTP endpoints require a valid authenticated session. | Invalid, expired, or revoked credentials return `401`. |
 | AUTH-06 | Authentication failures are rate-limited and security relevant events are logged without secrets. | Passwords, raw tokens, and cookie values never appear in logs. |
@@ -78,7 +78,7 @@ Organization roles and project membership are intentionally separate. Organizati
 | --- | --- | --- |
 | ORG-01 | An authenticated user can create an organization and becomes its owner. | The organization and owner membership are created atomically. |
 | ORG-02 | A member of multiple organizations can list and switch between authorized workspaces. | The selected workspace does not grant access beyond existing memberships. |
-| ORG-03 | An owner or admin can invite a user by email with an organization role. | Invitation tokens are single-use, hashed at rest, and expire. The inviter can copy the link or request transactional email delivery; an email-provider failure leaves the link available as a fallback. |
+| ORG-03 | An owner or admin can invite a user by email with an organization role. | Invitation tokens are single-use, hashed at rest, and expire. The inviter copies the link and shares it; SyncFlow sends no email. |
 | ORG-04 | A signed-in user can accept a valid invitation matching their normalized email. | Acceptance creates one membership and records invitation acceptance atomically. |
 | ORG-05 | Authorized organization managers can list members, update permitted roles, and remove members. | The last owner cannot be removed or demoted; ownership transfer is transactional. |
 | ORG-06 | Tenant data is isolated. | A user from organization A cannot enumerate, read, mutate, or infer protected resources in organization B. |
@@ -175,7 +175,7 @@ Organization roles and project membership are intentionally separate. Organizati
 - Common tenant/project filters, membership lookups, due dates, board positions, and unread notifications must be indexed.
 - API handlers must avoid unbounded relation loading and N+1 query patterns.
 - Stateless web/API containers must scale horizontally. Stateful additions such as Socket.IO fan-out and jobs require Redis in later phases.
-- Performance targets are assumptions until measured: p95 under 500 ms for ordinary API reads/writes at expected portfolio-scale load, excluding uploads and external email latency.
+- Performance targets are assumptions until measured: p95 under 500 ms for ordinary API reads/writes at expected portfolio-scale load, excluding uploads.
 
 ### 7.4 Accessibility and usability
 
@@ -207,7 +207,7 @@ The MVP is accepted when all of the following are demonstrable:
 
 These decisions are not fully specified by the proposal and are adopted for planning:
 
-- Email/password is the only MVP sign-in method; email verification and OAuth/SSO may be added later. Password reset still requires an email provider or a local development mail catcher.
+- Email/password is the only MVP sign-in method; email verification and OAuth/SSO may be added later. There is no self-service password reset, because SyncFlow sends no email.
 - An organization can have multiple owners to avoid account lockout. The system prevents removal of the final owner.
 - Organization owners/admins can create projects and manage workspace membership but must be project members to read project content. This follows the proposal's strict separation of organization and project access.
 - Project members may create and update ordinary tasks/comments; project managers additionally manage workflow, project membership, and project settings. A finer permission builder can be added later.

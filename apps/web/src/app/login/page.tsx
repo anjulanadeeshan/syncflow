@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { FormField, SubmitButton } from '@/components/auth/form-fields';
@@ -64,7 +63,6 @@ export default function LoginPage() {
         ) : null}
         <FormField label="Email address" name="email" type="email" autoComplete="email" required disabled={submitting} />
         <FormField label="Password" name="password" type="password" autoComplete="current-password" required disabled={submitting} />
-        <p className="-mt-2 text-right text-xs"><Link href="/forgot-password" className="text-accent hover:text-[#8b93ea]">Forgot password?</Link></p>
         <SubmitButton loading={submitting}>Sign in</SubmitButton>
       </form>
     </AuthShell>

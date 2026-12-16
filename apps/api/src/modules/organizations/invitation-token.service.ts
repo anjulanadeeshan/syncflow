@@ -5,13 +5,20 @@ import { ConfigService } from '@nestjs/config';
 @Injectable()
 export class InvitationTokenService {
   private readonly secret: string;
+  private readonly webUrl: string;
 
   constructor(configService: ConfigService) {
     this.secret = configService.getOrThrow<string>('INVITATION_TOKEN_SECRET');
+    this.webUrl = configService.getOrThrow<string>('WEB_URL').replace(/\/$/, '');
   }
 
   create(invitationId: string): string {
     return `${invitationId}.${randomBytes(32).toString('base64url')}`;
+  }
+
+  /** Fragment keeps the token out of server logs and Referer headers. */
+  createUrl(token: string): string {
+    return `${this.webUrl}/invitations/accept#token=${encodeURIComponent(token)}`;
   }
 
   getInvitationId(token: string): string | null {

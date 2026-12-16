@@ -15,7 +15,7 @@
 | **Projects** | Kanban board and list view, labels, priorities, comments and activity history. Start from a template: final-year project, dissertation, coursework, personal project or job search. |
 | **Student tools** | Milestones with countdowns, start/stop time tracking, an auto-built weekly logbook with reflections (copy or download as Markdown), notes, reference links, and a **read-only, expiring, revocable supervisor link**. |
 | **Learning** | Track Coursera or any other course with modules, study sessions, a streak and weekly goals; a certificates list with verification links; a skills matrix with a target-role gap check. |
-| **Accounts** | Cookie-based sessions with rotation, forgot / reset password, profile and time zone, change password. |
+| **Accounts** | Cookie-based sessions with rotation, profile and time zone, change password. |
 
 | Project board | Milestones |
 | --- | --- |
@@ -35,7 +35,6 @@ flowchart LR
     Supervisor["Supervisor<br/>(no account)"] -->|"GET /api/share/:token"| API
     API --> Prisma["Prisma 7 + pg adapter"]
     Prisma --> PG[("PostgreSQL 17")]
-    API -->|SMTP or Brevo| Mail["Mailpit (dev) / Brevo"]
 ```
 
 - **Modular monolith.** One NestJS app with feature modules (`auth`, `organizations`, `projects`, `tasks`, `board`, `collaboration`, `dashboard`, `learning`, `project-work`, `health`). Controllers stay thin; business rules live in services.
@@ -67,7 +66,7 @@ Copy-Item apps/api/.env.example apps/api/.env
 Edit `apps/api/.env` and replace the three `*_SECRET` values with different random strings of at least 32 characters. Then:
 
 ```powershell
-npm run dev:services      # PostgreSQL and the Mailpit email catcher
+npm run db:up             # PostgreSQL
 npm run db:migrate:deploy # create the tables
 npm run db:seed           # optional: a demo account with realistic data
 npm run dev               # web on :3000, API on :3001
@@ -80,7 +79,6 @@ Open <http://localhost:3000>. The seed signs you in as `demo@syncflow.local`; se
 | <http://localhost:3000> | Web app |
 | <http://localhost:3001/api/docs> | Interactive API docs (OpenAPI JSON at `/api/docs/openapi.json`; off in production) |
 | <http://localhost:3001/api/health/ready> | Readiness check (database). `/api/health/live` is the liveness check. |
-| <http://localhost:8025> | Mailpit: password-reset and invitation emails |
 
 ## Testing
 
@@ -101,8 +99,9 @@ CI (`.github/workflows/ci.yml`) runs lint, type checks, unit tests, API integrat
 ```text
 syncflow/
 |-- apps/
-|   |-- web/        # Next.js app (src/app routes, src/components, src/lib API clients)
-|   |-- api/        # NestJS app (src/modules/*, prisma/ schema and migrations, test/ integration tests)
+|   |-- web/        # Next.js app (src/app routes, src/components, src/lib API clients,
+|   |               #   src/server, prisma/ schema and migrations)
+|   |-- api/        # NestJS app (src/modules/*, test/ integration tests)
 |   `-- e2e/        # Playwright browser tests and README screenshot script
 |-- docs/           # Requirements, architecture, feature docs, ADRs, screenshots
 |-- docker-compose.yml
@@ -111,7 +110,7 @@ syncflow/
 
 ## Roadmap
 
-Done: dashboard and My tasks, templates, milestones, time tracking, logbook, supervisor link, notes and links, learning tracker, certificates and skills, password reset, OpenAPI docs, browser tests with accessibility checks.
+Done: dashboard and My tasks, templates, milestones, time tracking, logbook, supervisor link, notes and links, learning tracker, certificates and skills, OpenAPI docs, browser tests with accessibility checks.
 
 Planned (see [docs/personal-development-plan.md](docs/personal-development-plan.md)): reminders and a calendar view, recurring tasks, a command palette, a public portfolio profile, Dockerfiles for the full stack, and a hosted demo (see [docs/deployment.md](docs/deployment.md)).
 
@@ -128,11 +127,10 @@ Planned (see [docs/personal-development-plan.md](docs/personal-development-plan.
 | `apps/api/.env` | `AUTH_ACCESS_SECRET`, `AUTH_REFRESH_SECRET` | Separate access signing and refresh HMAC secrets |
 | `apps/api/.env` | `ACCESS_TOKEN_TTL_MINUTES`, `SESSION_TTL_HOURS` | Session lifetime controls |
 | `apps/api/.env` | `INVITATION_TOKEN_SECRET`, `INVITATION_TTL_HOURS` | Invitation token hashing and expiry |
-| `apps/api/.env` | `MAIL_PROVIDER`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `WEB_URL` | Invitation delivery provider and acceptance link |
-| `apps/api/.env` | `BREVO_API_KEY`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` | Server-only Brevo transactional-email credentials and verified sender |
+| `apps/api/.env` | `WEB_URL` | Base address used in invitation links |
 | `apps/api/.env` | `COOKIE_DOMAIN` | Optional production cookie domain; blank means host-only |
 | `apps/web/.env.local` | `NEXT_PUBLIC_API_URL` | Browser-visible API base URL |
 
 Real environment files are ignored by Git. Commit only `.env.example` templates. See `docs/authentication.md` for session security and `docs/organization-management.md` for tenant and invitation policy.
 
-For Brevo transactional email configuration, see [docs/brevo-email.md](docs/brevo-email.md).
+SyncFlow sends no email. Invitations produce a link you copy and send yourself, and a forgotten password cannot be reset (signed-in users can change it under Account).

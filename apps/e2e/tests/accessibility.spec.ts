@@ -18,7 +18,7 @@ async function expectNoSeriousViolations(page: Page, name: string) {
 
 test.describe('Accessibility (axe, WCAG 2.1 A/AA)', () => {
   test('public pages', async ({ page }) => {
-    for (const path of ['/login', '/register', '/forgot-password']) {
+    for (const path of ['/login', '/register']) {
       await page.goto(path);
       await expect(page.getByRole('heading').first()).toBeVisible();
       await expectNoSeriousViolations(page, path);

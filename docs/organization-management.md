@@ -18,11 +18,11 @@ Non-members receive a non-disclosing `404` for organization IDs. The API does no
 
 ## Invitation lifecycle
 
-Invitations are addressed to a normalized email and contain an intended role. The email link carries a 256-bit token in the URL fragment, so browsers do not send the raw secret to the Next.js server. The frontend submits it directly to the API. PostgreSQL stores only an HMAC-SHA256 digest.
+Invitations are addressed to a normalized email and contain an intended role. The invitation link carries a 256-bit token in the URL fragment, so browsers do not send the raw secret to the Next.js server. The frontend submits it directly to the API. PostgreSQL stores only an HMAC-SHA256 digest.
 
 An invitation has exactly one active key per organization/email. Acceptance requires an authenticated account with the same normalized email. Acceptance consumes the invitation and creates the membership in one transaction. Rejection, cancellation, acceptance, and expiry clear the active key, so the token cannot be reused and a future invitation can be issued.
 
-Invitation email is delivered through SMTP. Local development uses Mailpit at `http://localhost:8025`; tests use an in-memory delivery adapter and never make network calls. If SMTP delivery fails, the newly created invitation is cancelled so an undelivered active token does not block a retry.
+No email is sent. Creating an invitation returns the link once, and the inviter copies it and sends it to the person. If the link is lost, cancel the invitation and create a new one.
 
 ## Consistency safeguards
 

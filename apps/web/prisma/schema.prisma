@@ -3,10 +3,20 @@
 
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
+// One schema, two clients: the web app's server code and, until Plan B finishes, the NestJS API.
 generator client {
-  provider        = "prisma-client"
-  output          = "../src/generated/prisma"
-  previewFeatures = ["relationJoins"]
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  previewFeatures     = ["relationJoins"]
+  importFileExtension = ""
+}
+
+generator apiClient {
+  provider            = "prisma-client"
+  output              = "../../api/src/generated/prisma"
+  previewFeatures     = ["relationJoins"]
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
 
 datasource db {
@@ -694,4 +704,15 @@ model ProjectShareLink {
 
   @@index([projectId, createdAt])
   @@map("project_share_links")
+}
+
+/// Fixed-window request counter. In memory is not enough: serverless instances share nothing.
+model RateLimitHit {
+  key         String   @db.VarChar(200)
+  windowStart DateTime @map("window_start") @db.Timestamptz(3)
+  count       Int
+
+  @@id([key, windowStart])
+  @@index([windowStart])
+  @@map("rate_limit_hits")
 }

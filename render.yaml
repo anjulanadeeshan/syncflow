@@ -31,11 +31,3 @@ services:
         generateValue: true
       - key: INVITATION_TOKEN_SECRET
         generateValue: true
-      - key: MAIL_PROVIDER
-        value: brevo
-      - key: BREVO_API_KEY
-        sync: false
-      - key: MAIL_FROM_EMAIL
-        sync: false
-      - key: MAIL_FROM_NAME
-        value: SyncFlow

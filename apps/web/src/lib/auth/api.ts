@@ -153,25 +153,6 @@ export async function logout(): Promise<void> {
   }
 }
 
-export function requestPasswordReset(email: string): Promise<{ accepted: true }> {
-  return apiRequest(
-    "/auth/password/forgot",
-    { method: "POST", body: JSON.stringify({ email }) },
-    true,
-  );
-}
-
-export function completePasswordReset(input: {
-  token: string;
-  password: string;
-}): Promise<void> {
-  return apiRequest(
-    "/auth/password/reset",
-    { method: "POST", body: JSON.stringify(input) },
-    true,
-  );
-}
-
 export function changePassword(input: {
   currentPassword: string;
   newPassword: string;

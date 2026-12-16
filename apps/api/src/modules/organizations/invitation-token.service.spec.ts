@@ -6,6 +6,7 @@ describe('InvitationTokenService', () => {
     new ConfigService({
       INVITATION_TOKEN_SECRET:
         'unit-test-invitation-secret-with-at-least-32-characters',
+      WEB_URL: 'https://syncflow.example.com/',
     }),
   );
 
@@ -19,5 +20,11 @@ describe('InvitationTokenService', () => {
     expect(service.matches(token, hash)).toBe(true);
     expect(service.matches(`${token}changed`, hash)).toBe(false);
     expect(service.getInvitationId('not-a-token')).toBeNull();
+  });
+
+  it('creates a web invitation URL with the token in the fragment', () => {
+    expect(service.createUrl('token/value')).toBe(
+      'https://syncflow.example.com/invitations/accept#token=token%2Fvalue',
+    );
   });
 });

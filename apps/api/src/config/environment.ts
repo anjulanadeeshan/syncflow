@@ -14,7 +14,6 @@ export function validateEnvironment(config: Environment): Environment {
   const accessTokenTtlMinutes = Number(config.ACCESS_TOKEN_TTL_MINUTES ?? 15);
   const sessionTtlHours = Number(config.SESSION_TTL_HOURS ?? 168);
   const invitationTtlHours = Number(config.INVITATION_TTL_HOURS ?? 168);
-  const smtpPort = Number(config.SMTP_PORT ?? 1025);
   const trustProxyHops = Number(config.TRUST_PROXY_HOPS ?? 0);
   const databaseTransactionMaxWaitMs = Number(
     config.DATABASE_TRANSACTION_MAX_WAIT_MS ?? 15_000,
@@ -25,11 +24,6 @@ export function validateEnvironment(config: Environment): Environment {
   const databaseUseLibpqSslCompat =
     config.DATABASE_USE_LIBPQ_SSL_COMPAT === true ||
     config.DATABASE_USE_LIBPQ_SSL_COMPAT === 'true';
-  const configuredMailProvider = config.MAIL_PROVIDER ?? 'smtp';
-  if (typeof configuredMailProvider !== 'string') {
-    throw new Error('MAIL_PROVIDER must be either smtp or brevo.');
-  }
-  const mailProvider = configuredMailProvider.toLowerCase();
 
   if (!['development', 'test', 'production'].includes(String(nodeEnv))) {
     throw new Error('NODE_ENV must be development, test, or production.');
@@ -51,20 +45,12 @@ export function validateEnvironment(config: Environment): Environment {
     throw new Error('INVITATION_TTL_HOURS must be a positive integer.');
   }
 
-  if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65_535) {
-    throw new Error('SMTP_PORT must be an integer between 1 and 65535.');
-  }
-
   if (
     !Number.isInteger(trustProxyHops) ||
     trustProxyHops < 0 ||
     trustProxyHops > 5
   ) {
     throw new Error('TRUST_PROXY_HOPS must be an integer between 0 and 5.');
-  }
-
-  if (!['smtp', 'brevo'].includes(mailProvider)) {
-    throw new Error('MAIL_PROVIDER must be either smtp or brevo.');
   }
 
   if (
@@ -185,24 +171,6 @@ export function validateEnvironment(config: Environment): Environment {
     throw new Error('WEB_URL is required in production.');
   }
 
-  if (
-    nodeEnv !== 'test' &&
-    mailProvider === 'brevo' &&
-    (!config.BREVO_API_KEY || !config.MAIL_FROM_EMAIL)
-  ) {
-    throw new Error(
-      'BREVO_API_KEY and MAIL_FROM_EMAIL are required when MAIL_PROVIDER is brevo.',
-    );
-  }
-
-  if (
-    nodeEnv === 'production' &&
-    mailProvider === 'smtp' &&
-    (!config.SMTP_HOST || !config.MAIL_FROM)
-  ) {
-    throw new Error('SMTP_HOST and MAIL_FROM are required for SMTP delivery.');
-  }
-
   return {
     ...config,
     NODE_ENV: nodeEnv,
@@ -220,13 +188,6 @@ export function validateEnvironment(config: Environment): Environment {
     INVITATION_TOKEN_SECRET: invitationSecret,
     INVITATION_TTL_HOURS: invitationTtlHours,
     WEB_URL: config.WEB_URL ?? 'http://localhost:3000',
-    MAIL_PROVIDER: mailProvider,
-    SMTP_HOST: config.SMTP_HOST ?? 'localhost',
-    SMTP_PORT: smtpPort,
-    MAIL_FROM: config.MAIL_FROM ?? 'SyncFlow <no-reply@syncflow.local>',
-    MAIL_FROM_EMAIL: config.MAIL_FROM_EMAIL ?? 'no-reply@syncflow.local',
-    MAIL_FROM_NAME: config.MAIL_FROM_NAME ?? 'SyncFlow',
-    BREVO_API_KEY: config.BREVO_API_KEY || undefined,
     COOKIE_DOMAIN: config.COOKIE_DOMAIN || undefined,
   };
 }
