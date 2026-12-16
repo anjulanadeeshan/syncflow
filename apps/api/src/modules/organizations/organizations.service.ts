@@ -5,7 +5,6 @@ import {
   ForbiddenException,
   GoneException,
   Injectable,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -20,7 +19,6 @@ import type { InviteMemberDto } from './dto/invite-member.dto.js';
 import type { PaginationDto } from './dto/pagination.dto.js';
 import type { UpdateMemberRoleDto } from './dto/update-member-role.dto.js';
 import type { UpdateOrganizationDto } from './dto/update-organization.dto.js';
-import { InvitationMailerService } from './invitation-mailer.service.js';
 import { InvitationTokenService } from './invitation-token.service.js';
 import { OrganizationPolicyService } from './organization-policy.service.js';
 import type {
@@ -44,7 +42,6 @@ type ResolvedInvitation = {
 
 @Injectable()
 export class OrganizationsService {
-  private readonly logger = new Logger(OrganizationsService.name);
   private readonly invitationTtlMilliseconds: number;
 
   constructor(
@@ -52,7 +49,6 @@ export class OrganizationsService {
     private readonly policy: OrganizationPolicyService,
     private readonly permissions: PermissionService,
     private readonly invitationTokens: InvitationTokenService,
-    private readonly invitationMailer: InvitationMailerService,
     configService: ConfigService,
   ) {
     this.invitationTtlMilliseconds =
@@ -325,11 +321,9 @@ export class OrganizationsService {
     const activeKey = this.getActiveInvitationKey(organizationId, input.email);
     const invitationId = randomUUID();
     const token = this.invitationTokens.create(invitationId);
-    const invitationUrl = this.invitationMailer.createInvitationUrl(token);
-    const deliveryMethod = input.delivery ?? 'EMAIL';
-    let result;
+    let invitation;
     try {
-      result = await this.prisma.$transaction(
+      invitation = await this.prisma.$transaction(
         async (transaction) => {
           const actorMembership =
             await transaction.organizationMember.findUnique({
@@ -359,7 +353,7 @@ export class OrganizationsService {
 
           const organization = await transaction.organization.findUnique({
             where: { id: organizationId },
-            select: { id: true, name: true },
+            select: { id: true },
           });
           if (!organization) this.throwOrganizationNotFound();
           await transaction.invitation.updateMany({
@@ -381,7 +375,7 @@ export class OrganizationsService {
               message: 'This user is already an organization member.',
             });
           }
-          const invitation = await transaction.invitation.create({
+          return transaction.invitation.create({
             data: {
               id: invitationId,
               organizationId,
@@ -396,7 +390,6 @@ export class OrganizationsService {
               invitedBy: { select: { id: true, name: true, email: true } },
             },
           });
-          return { organization, invitation };
         },
         { isolationLevel: 'Serializable' },
       );
@@ -416,29 +409,9 @@ export class OrganizationsService {
       throw error;
     }
 
-    let deliveryStatus: 'NOT_REQUESTED' | 'SENT' | 'FAILED' = 'NOT_REQUESTED';
-    if (deliveryMethod === 'EMAIL') {
-      try {
-        await this.invitationMailer.sendInvitation({
-          email: input.email,
-          organizationName: result.organization.name,
-          inviterName: actor.name,
-          role: input.role,
-          invitationUrl,
-        });
-        deliveryStatus = 'SENT';
-      } catch {
-        deliveryStatus = 'FAILED';
-        this.logger.warn(
-          `Invitation ${result.invitation.id} remains active after email delivery failed.`,
-        );
-      }
-    }
-
     return {
-      invitation: this.toInvitationResponse(result.invitation),
-      invitationUrl,
-      delivery: { method: deliveryMethod, status: deliveryStatus },
+      invitation: this.toInvitationResponse(invitation),
+      invitationUrl: this.invitationTokens.createUrl(token),
     };
   }
 

@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * Runs against a live web app and API (default: the local dev servers).
- * Start them first with `npm run dev:services` and `npm run dev`.
+ * Start them first with `npm run db:up` and `npm run dev`.
  * Locally the installed Chrome is used so nothing needs downloading; CI installs Chromium.
  */
 export default defineConfig({

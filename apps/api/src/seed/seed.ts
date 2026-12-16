@@ -272,7 +272,7 @@ async function seedLearning(prisma: PrismaClient, userId: string, random: () => 
     { name: 'SQL', category: 'DATABASE', level: 3, target: 4, history: [[1, 140, 'Initial level'], [2, 70, 'Database module'], [3, 12, 'Query tuning for the dashboard']] },
     { name: 'PostgreSQL', category: 'DATABASE', level: 3, history: [[2, 100, 'Initial level'], [3, 30, 'Migrations, indexes and EXPLAIN']] },
     { name: 'Statistics', category: 'DOMAIN', level: 2, target: 3, history: [[1, 90, 'Initial level'], [2, 14, 'Started the data analytics course']] },
-    { name: 'Docker', category: 'TOOLING', level: 2, target: 3, history: [[1, 80, 'Initial level'], [2, 25, 'Local Postgres and Mailpit']] },
+    { name: 'Docker', category: 'TOOLING', level: 2, target: 3, history: [[1, 80, 'Initial level'], [2, 25, 'Local Postgres in Docker']] },
     { name: 'Git', category: 'TOOLING', level: 4, history: [[3, 220, 'Initial level'], [4, 110, 'Branching and code review habits']] },
     { name: 'AWS', category: 'CLOUD', level: 2, target: 3, history: [[1, 50, 'Initial level'], [2, 9, 'Cloud lab: virtual machines']] },
     { name: 'Communication', category: 'SOFT_SKILL', level: 3, history: [[3, 120, 'Initial level']] },

@@ -5,12 +5,10 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { PrismaService } from '../src/infrastructure/database/prisma.service.js';
-import { InvitationMailerService } from '../src/modules/organizations/invitation-mailer.service.js';
 
 describe('Organizations and invitations (e2e)', () => {
   let app: INestApplication;
   let prisma: PrismaService;
-  let mailer: InvitationMailerService;
 
   beforeAll(async () => {
     const moduleFixture = await Test.createTestingModule({
@@ -20,11 +18,9 @@ describe('Organizations and invitations (e2e)', () => {
     configureApp(app, app.get(ConfigService));
     await app.init();
     prisma = app.get(PrismaService);
-    mailer = app.get(InvitationMailerService);
   });
 
   beforeEach(async () => {
-    mailer.clearTestDeliveries();
     await prisma.invitation.deleteMany();
     await prisma.organizationMember.deleteMany();
     await prisma.organization.deleteMany();
@@ -52,10 +48,8 @@ describe('Organizations and invitations (e2e)', () => {
     };
   }
 
-  function tokenFromLastEmail(): string {
-    const delivery = mailer.getTestDeliveries().at(-1);
-    if (!delivery) throw new Error('Expected an invitation email.');
-    const hash = new URL(delivery.invitationUrl).hash;
+  function tokenFrom(response: { body: { invitationUrl?: unknown } }): string {
+    const hash = new URL(response.body.invitationUrl as string).hash;
     return decodeURIComponent(hash.replace(/^#token=/, ''));
   }
 
@@ -84,7 +78,7 @@ describe('Organizations and invitations (e2e)', () => {
     expect(membership?.role).toBe('OWNER');
   });
 
-  it('creates a copyable invitation link without contacting the mail provider', async () => {
+  it('returns a single-use invitation link', async () => {
     const owner = await register('owner@example.com', 'Owner');
     const invited = await register('invited@example.com', 'Invited');
     const organization = await owner.agent
@@ -96,71 +90,16 @@ describe('Organizations and invitations (e2e)', () => {
     const response = await owner.agent
       .post(`/api/organizations/${organization.body.id}/invitations`)
       .set('X-CSRF-Token', owner.csrfToken)
-      .send({ email: invited.user.email, role: 'MEMBER', delivery: 'LINK' })
+      .send({ email: invited.user.email, role: 'MEMBER' })
       .expect(201);
 
-    expect(response.body.delivery).toEqual({
-      method: 'LINK',
-      status: 'NOT_REQUESTED',
-    });
     expect(response.body.invitationUrl).toMatch(
       /^http:\/\/localhost:3000\/invitations\/accept#token=/,
     );
-    expect(mailer.getTestDeliveries()).toHaveLength(0);
-
-    const token = decodeURIComponent(
-      new URL(response.body.invitationUrl as string).hash.replace(
-        /^#token=/,
-        '',
-      ),
-    );
     await invited.agent
-      .post(`/api/invitations/${token}/accept`)
+      .post(`/api/invitations/${tokenFrom(response)}/accept`)
       .set('X-CSRF-Token', invited.csrfToken)
       .expect(201);
-  });
-
-  it('keeps a copyable invitation active when email delivery fails', async () => {
-    const owner = await register('owner@example.com', 'Owner');
-    const invited = await register('invited@example.com', 'Invited');
-    const organization = await owner.agent
-      .post('/api/organizations')
-      .set('X-CSRF-Token', owner.csrfToken)
-      .send({ name: 'Delivery Fallback', slug: 'delivery-fallback' })
-      .expect(201);
-    const delivery = vi
-      .spyOn(mailer, 'sendInvitation')
-      .mockRejectedValueOnce(new Error('Provider unavailable'));
-
-    try {
-      const response = await owner.agent
-        .post(`/api/organizations/${organization.body.id}/invitations`)
-        .set('X-CSRF-Token', owner.csrfToken)
-        .send({ email: invited.user.email, role: 'MEMBER', delivery: 'EMAIL' })
-        .expect(201);
-
-      expect(response.body.delivery).toEqual({
-        method: 'EMAIL',
-        status: 'FAILED',
-      });
-      const persisted = await prisma.invitation.findUniqueOrThrow({
-        where: { id: response.body.invitation.id as string },
-      });
-      expect(persisted.activeKey).not.toBeNull();
-
-      const token = decodeURIComponent(
-        new URL(response.body.invitationUrl as string).hash.replace(
-          /^#token=/,
-          '',
-        ),
-      );
-      await invited.agent
-        .post(`/api/invitations/${token}/accept`)
-        .set('X-CSRF-Token', invited.csrfToken)
-        .expect(201);
-    } finally {
-      delivery.mockRestore();
-    }
   });
 
   it('joins a second organization by accepting a matching invitation', async () => {
@@ -177,12 +116,12 @@ describe('Organizations and invitations (e2e)', () => {
       .send({ name: 'Second Organization', slug: 'second-organization' })
       .expect(201);
 
-    await owner.agent
+    const invite1 = await owner.agent
       .post(`/api/organizations/${first.body.id}/invitations`)
       .set('X-CSRF-Token', owner.csrfToken)
       .send({ email: member.user.email, role: 'MEMBER' })
       .expect(201);
-    const token = tokenFromLastEmail();
+    const token = tokenFrom(invite1);
     await member.agent.get(`/api/invitations/${token}`).expect(200);
     await member.agent
       .post(`/api/invitations/${token}/accept`)
@@ -224,7 +163,7 @@ describe('Organizations and invitations (e2e)', () => {
       .set('X-CSRF-Token', owner.csrfToken)
       .send({ email: invited.user.email, role: 'MEMBER' })
       .expect(201);
-    const expiredToken = tokenFromLastEmail();
+    const expiredToken = tokenFrom(expiredInvite);
     await owner.agent
       .post(`/api/organizations/${organization.body.id}/invitations`)
       .set('X-CSRF-Token', owner.csrfToken)
@@ -244,7 +183,7 @@ describe('Organizations and invitations (e2e)', () => {
       .set('X-CSRF-Token', owner.csrfToken)
       .send({ email: other.user.email, role: 'MEMBER' })
       .expect(201);
-    const cancelledToken = tokenFromLastEmail();
+    const cancelledToken = tokenFrom(cancellable);
     await owner.agent
       .delete(
         `/api/organizations/${organization.body.id}/invitations/${cancellable.body.invitation.id}`,
@@ -271,12 +210,12 @@ describe('Organizations and invitations (e2e)', () => {
       ),
     ).toBe(false);
 
-    await owner.agent
+    const invite2 = await owner.agent
       .post(`/api/organizations/${organization.body.id}/invitations`)
       .set('X-CSRF-Token', owner.csrfToken)
       .send({ email: third.user.email, role: 'MEMBER' })
       .expect(201);
-    const rejectedToken = tokenFromLastEmail();
+    const rejectedToken = tokenFrom(invite2);
     await third.agent
       .post(`/api/invitations/${rejectedToken}/reject`)
       .set('X-CSRF-Token', third.csrfToken)
@@ -328,12 +267,12 @@ describe('Organizations and invitations (e2e)', () => {
       .send({ role: 'MEMBER' })
       .expect(409);
 
-    await owner.agent
+    const invite3 = await owner.agent
       .post(`/api/organizations/${organization.body.id}/invitations`)
       .set('X-CSRF-Token', owner.csrfToken)
       .send({ email: member.user.email, role: 'MEMBER' })
       .expect(201);
-    const token = tokenFromLastEmail();
+    const token = tokenFrom(invite3);
     await member.agent
       .post(`/api/invitations/${token}/accept`)
       .set('X-CSRF-Token', member.csrfToken)

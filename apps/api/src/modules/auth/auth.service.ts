@@ -7,11 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../infrastructure/database/prisma.service.js';
-import { MailService } from '../../infrastructure/mail/mail.service.js';
-import {
-  PASSWORD_RESET_TTL_MINUTES,
-  SESSION_CACHE_TTL_MS,
-} from './auth.constants.js';
+import { SESSION_CACHE_TTL_MS } from './auth.constants.js';
 import { SessionCache } from './session-cache.js';
 import type { ChangePasswordDto } from './dto/change-password.dto.js';
 import type { UpdateProfileDto } from './dto/update-profile.dto.js';
@@ -38,18 +34,15 @@ const publicUserSelect = {
 @Injectable()
 export class AuthService {
   private readonly sessionTtlMilliseconds: number;
-  private readonly webUrl: string;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly passwordService: PasswordService,
     private readonly tokenService: TokenService,
-    private readonly mailService: MailService,
     configService: ConfigService,
   ) {
     this.sessionTtlMilliseconds =
       configService.getOrThrow<number>('SESSION_TTL_HOURS') * 60 * 60 * 1000;
-    this.webUrl = configService.getOrThrow<string>('WEB_URL').replace(/\/$/, '');
   }
 
   private readonly sessionCache = new SessionCache(SESSION_CACHE_TTL_MS);
@@ -201,95 +194,6 @@ export class AuthService {
     this.sessionCache.invalidateSession(sessionId);
   }
 
-  /**
-   * Always resolves the same way whether or not the account exists, so the
-   * endpoint cannot be used to discover registered emails.
-   */
-  async requestPasswordReset(email: string): Promise<void> {
-    const user = await this.prisma.user.findUnique({
-      where: { email },
-      select: { id: true, name: true, email: true },
-    });
-    if (!user) return;
-
-    const tokenId = randomUUID();
-    const token = this.tokenService.createPasswordResetToken(tokenId);
-    const now = new Date();
-    await this.prisma.$transaction([
-      this.prisma.passwordResetToken.updateMany({
-        where: { userId: user.id, usedAt: null },
-        data: { usedAt: now },
-      }),
-      this.prisma.passwordResetToken.create({
-        data: {
-          id: tokenId,
-          userId: user.id,
-          tokenHash: this.tokenService.hashPasswordResetToken(token),
-          expiresAt: new Date(
-            now.getTime() + PASSWORD_RESET_TTL_MINUTES * 60 * 1000,
-          ),
-        },
-      }),
-    ]);
-
-    // Fragment keeps the token out of server logs and Referer headers.
-    const resetUrl = `${this.webUrl}/reset-password#token=${encodeURIComponent(token)}`;
-    this.mailService.sendInBackground({
-      to: user.email,
-      subject: 'Reset your SyncFlow password',
-      text: [
-        `Hi ${user.name},`,
-        '',
-        `Open this link to choose a new password: ${resetUrl}`,
-        '',
-        `The link works once and expires in ${PASSWORD_RESET_TTL_MINUTES} minutes.`,
-        'If you did not ask for this, you can ignore this email.',
-      ].join('\n'),
-    });
-  }
-
-  async resetPassword(token: string, newPassword: string): Promise<void> {
-    const tokenId = this.tokenService.getPasswordResetTokenId(token);
-    if (!tokenId) this.throwInvalidResetToken();
-
-    const record = await this.prisma.passwordResetToken.findUnique({
-      where: { id: tokenId },
-    });
-    if (
-      !record ||
-      record.usedAt ||
-      record.expiresAt <= new Date() ||
-      !this.tokenService.passwordResetTokenMatches(token, record.tokenHash)
-    ) {
-      this.throwInvalidResetToken();
-    }
-
-    const passwordHash = await this.passwordService.hash(newPassword);
-    await this.prisma.$transaction(async (transaction) => {
-      const now = new Date();
-      // The conditional update makes the token single-use even under races.
-      const claimed = await transaction.passwordResetToken.updateMany({
-        where: { id: record.id, usedAt: null, expiresAt: { gt: now } },
-        data: { usedAt: now },
-      });
-      if (claimed.count !== 1) this.throwInvalidResetToken();
-
-      await transaction.user.update({
-        where: { id: record.userId },
-        data: { passwordHash },
-      });
-      await transaction.passwordResetToken.updateMany({
-        where: { userId: record.userId, usedAt: null },
-        data: { usedAt: now },
-      });
-      await transaction.session.updateMany({
-        where: { userId: record.userId, revokedAt: null },
-        data: { revokedAt: now },
-      });
-    });
-    this.sessionCache.invalidateUser(record.userId);
-  }
-
   async changePassword(
     userId: string,
     currentSessionId: string,
@@ -413,13 +317,6 @@ export class AuthService {
     throw new UnauthorizedException({
       code: 'AUTH_INVALID_CREDENTIALS',
       message: 'Invalid email or password.',
-    });
-  }
-
-  private throwInvalidResetToken(): never {
-    throw new BadRequestException({
-      code: 'PASSWORD_RESET_TOKEN_INVALID',
-      message: 'This password reset link is invalid or has expired.',
     });
   }
 

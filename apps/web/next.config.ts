@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
-// When hosted, the web app forwards /api to the API so the browser sees one site
-// and the SameSite=Lax session cookies work. Unset in local development.
+// While the API moves into this app (planB.md), requests for routes not moved yet are
+// forwarded to NestJS. The browser always sees one site, so SameSite=Lax cookies work.
 const apiProxyTarget = process.env.API_PROXY_TARGET?.replace(/\/+$/, "");
 
 const nextConfig: NextConfig = {
@@ -9,9 +9,14 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   async rewrites() {
-    return apiProxyTarget
-      ? [{ source: "/api/:path*", destination: `${apiProxyTarget}/api/:path*` }]
-      : [];
+    // `fallback` runs only when no route here matches, including dynamic ones.
+    return {
+      beforeFiles: [],
+      afterFiles: [],
+      fallback: apiProxyTarget
+        ? [{ source: "/api/:path*", destination: `${apiProxyTarget}/api/:path*` }]
+        : [],
+    };
   },
   async headers() {
     return [

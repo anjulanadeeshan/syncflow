@@ -76,8 +76,7 @@ apps/web/
 │  ├─ app/
 │  │  ├─ (public)/
 │  │  │  ├─ login/
-│  │  │  ├─ register/
-│  │  │  └─ reset-password/
+│  │  │  └─ register/
 │  │  ├─ (app)/
 │  │  │  ├─ select-workspace/
 │  │  │  └─ org/[orgSlug]/

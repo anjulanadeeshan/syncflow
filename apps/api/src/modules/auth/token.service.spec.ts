@@ -35,20 +35,4 @@ describe('TokenService', () => {
       service.hashRefreshToken(second),
     );
   });
-
-  it('creates single-purpose password reset tokens', () => {
-    const tokenId = 'f47ac10b-58cc-4372-a567-0e02b2c3d479';
-    const token = service.createPasswordResetToken(tokenId);
-    const hash = service.hashPasswordResetToken(token);
-
-    expect(service.getPasswordResetTokenId(token)).toBe(tokenId);
-    expect(service.getPasswordResetTokenId('not-a-token')).toBeNull();
-    expect(hash).toHaveLength(64);
-    expect(service.passwordResetTokenMatches(token, hash)).toBe(true);
-    expect(
-      service.passwordResetTokenMatches(`${token}x`, hash),
-    ).toBe(false);
-    // A reset token's hash must never equal its refresh-token hash.
-    expect(hash).not.toBe(service.hashRefreshToken(token));
-  });
 });

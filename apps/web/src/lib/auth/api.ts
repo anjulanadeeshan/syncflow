@@ -1,7 +1,7 @@
 import { invalidateCachedResources } from "@/lib/dashboard/resource-cache";
 import type { AuthResponse, ValidationDetail } from "./types";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "/api";
 let csrfToken: string | undefined;
 let csrfTokenRequest: Promise<string> | undefined;
 const inFlightGetRequests = new Map<string, Promise<unknown>>();
@@ -151,25 +151,6 @@ export async function logout(): Promise<void> {
     csrfToken = undefined;
     csrfTokenRequest = undefined;
   }
-}
-
-export function requestPasswordReset(email: string): Promise<{ accepted: true }> {
-  return apiRequest(
-    "/auth/password/forgot",
-    { method: "POST", body: JSON.stringify({ email }) },
-    true,
-  );
-}
-
-export function completePasswordReset(input: {
-  token: string;
-  password: string;
-}): Promise<void> {
-  return apiRequest(
-    "/auth/password/reset",
-    { method: "POST", body: JSON.stringify(input) },
-    true,
-  );
 }
 
 export function changePassword(input: {

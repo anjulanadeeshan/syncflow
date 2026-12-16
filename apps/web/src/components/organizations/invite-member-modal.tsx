@@ -7,7 +7,6 @@ import { canAssignOrganizationRole } from '@/lib/authorization/permissions';
 import { inviteMember } from '@/lib/organizations/api';
 import type {
   InvitationCreationResponse,
-  InvitationDeliveryMethod,
   OrganizationRole,
 } from '@/lib/organizations/types';
 
@@ -25,7 +24,6 @@ export function InviteMemberModal({
   const emailInput = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [delivery, setDelivery] = useState<InvitationDeliveryMethod>('EMAIL');
   const [result, setResult] = useState<InvitationCreationResponse | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -40,7 +38,6 @@ export function InviteMemberModal({
       const invitation = await inviteMember(organizationId, {
         email: String(form.get('email') ?? '').trim(),
         role: String(form.get('role') ?? 'MEMBER') as OrganizationRole,
-        delivery,
       });
       setResult(invitation);
       try {
@@ -88,7 +85,7 @@ export function InviteMemberModal({
           <div>
             <h2 id="invite-title" className="text-xl font-semibold">Invite a member</h2>
             <p className="mt-1 text-sm text-secondary">
-              Create a secure, expiring link and choose how to share it.
+              Create a secure, expiring link and send it to them yourself.
             </p>
           </div>
           <button
@@ -108,21 +105,9 @@ export function InviteMemberModal({
                 {error}
               </div>
             ) : null}
-            {result.delivery.status === 'SENT' ? (
-              <div role="status" className="rounded-md border border-emerald-900/60 bg-emerald-950/30 p-3 text-sm text-emerald-300">
-                Invitation email sent. You can also copy the link below.
-              </div>
-            ) : null}
-            {result.delivery.status === 'FAILED' ? (
-              <div role="alert" className="rounded-md border border-amber-900/60 bg-amber-950/30 p-3 text-sm text-amber-200">
-                The email provider could not send the message. The invitation is still active—copy and share this link instead.
-              </div>
-            ) : null}
-            {result.delivery.status === 'NOT_REQUESTED' ? (
-              <div role="status" className="rounded-md border border-indigo-900/60 bg-indigo-950/30 p-3 text-sm text-indigo-200">
-                Invitation created. Copy this link and send it to the invited address.
-              </div>
-            ) : null}
+            <div role="status" className="rounded-md border border-indigo-900/60 bg-indigo-950/30 p-3 text-sm text-indigo-200">
+              Invitation created. Copy this link and send it to the invited person.
+            </div>
             <label className="block text-sm font-medium">
               Invitation link
               <input
@@ -175,29 +160,12 @@ export function InviteMemberModal({
                   ))}
               </select>
             </label>
-            <fieldset className="space-y-2">
-              <legend className="text-sm font-medium">Delivery</legend>
-              <label className="flex cursor-pointer gap-3 rounded-md border border-line-strong p-3 hover:bg-elevated/50">
-                <input type="radio" name="delivery" value="EMAIL" checked={delivery === 'EMAIL'} onChange={() => setDelivery('EMAIL')} disabled={submitting} className="mt-1" />
-                <span>
-                  <span className="block text-sm font-medium">Send invitation email</span>
-                  <span className="mt-1 block text-xs text-secondary">Uses Brevo when configured; the link remains available as a fallback.</span>
-                </span>
-              </label>
-              <label className="flex cursor-pointer gap-3 rounded-md border border-line-strong p-3 hover:bg-elevated/50">
-                <input type="radio" name="delivery" value="LINK" checked={delivery === 'LINK'} onChange={() => setDelivery('LINK')} disabled={submitting} className="mt-1" />
-                <span>
-                  <span className="block text-sm font-medium">Copy invitation link</span>
-                  <span className="mt-1 block text-xs text-secondary">Create the invitation without contacting an email provider.</span>
-                </span>
-              </label>
-            </fieldset>
             <div className="flex justify-end gap-3 pt-2">
               <button type="button" onClick={onClose} className="h-9 rounded-md border border-line-strong px-4 text-sm font-medium hover:bg-elevated">
                 Cancel
               </button>
               <button type="submit" disabled={submitting} className="h-9 rounded-md bg-accent px-4 text-sm font-medium hover:bg-[#7680e3] disabled:opacity-60">
-                {submitting ? 'Creating…' : delivery === 'EMAIL' ? 'Create and send' : 'Create invitation'}
+                {submitting ? 'Creating…' : 'Create invitation'}
               </button>
             </div>
           </form>
