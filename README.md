@@ -37,6 +37,7 @@ flowchart LR
     Prisma --> PG[("PostgreSQL 17")]
 ```
 
+- **Moving to one app.** Every `/api` route is now served by Next.js (`apps/web/src/app/api`, logic in `apps/web/src/server`). `apps/api` is kept until the cut-over described in [planB.md](planB.md).
 - **Modular monolith.** One NestJS app with feature modules (`auth`, `organizations`, `projects`, `tasks`, `board`, `collaboration`, `dashboard`, `learning`, `project-work`, `health`). Controllers stay thin; business rules live in services.
 - **Security by default.** Argon2id password hashing, rotating refresh sessions, CSRF protection, rate limiting on sensitive routes, strict input validation, and authorization checked on the server for every project route. Share-link tokens are stored only as hashes.
 - **Personal data is user-scoped.** Learning data belongs to a user, not an organization, and every query filters by the signed-in user.

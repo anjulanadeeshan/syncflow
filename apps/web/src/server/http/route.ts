@@ -31,7 +31,7 @@ type RouteOptions<Auth extends boolean, Session, P extends Schema, Q extends Sch
   params?: P;
   query?: Q;
   body?: B;
-  /** Permission check. Throw an ApiError to refuse. Runs after input is validated. */
+  /** Permission check. Throw an ApiError to refuse. Runs before the query and body are checked. */
   authorize?: (context: { session: Auth extends false ? null : Session; params: Parsed<P, Params> }) => Promise<void>;
   status?: number;
   headers?: Record<string, string>;
@@ -65,7 +65,7 @@ async function readJson(request: NextRequest): Promise<unknown> {
 
 /**
  * Builds route handlers that apply the same checks in the same order:
- * CSRF, sign-in, rate limit, input validation, permission, then the handler.
+ * CSRF, sign-in, rate limit, path parameters, permission, query and body, then the handler.
  */
 export function createRoute<Session>({ authenticate, rateLimiter }: RouteDependencies<Session>) {
   return function route<
@@ -97,17 +97,17 @@ export function createRoute<Session>({ authenticate, rateLimiter }: RouteDepende
         }
 
         const rawParams = (await context?.params) ?? {};
-        const rawQuery = Object.fromEntries(request.nextUrl.searchParams);
         const params = options.params ? parseInput(options.params, rawParams) : rawParams;
+        // The types here follow from the options; TypeScript cannot narrow that inside the wrapper.
+        await options.authorize?.({ session, params } as never);
+
+        const rawQuery = Object.fromEntries(request.nextUrl.searchParams);
         const query = options.query ? parseInput(options.query, rawQuery) : rawQuery;
         const body = options.body ? parseInput(options.body, await readJson(request)) : undefined;
-
-        // The types of these four follow from the options; TypeScript cannot narrow that here.
         const input = { request, session, params, query, body } as never as Omit<
           Parameters<typeof options.handler>[0],
           "onResponse"
         >;
-        await options.authorize?.(input);
 
         const changes: ((response: NextResponse) => void)[] = [];
         const onResponse = (change: (response: NextResponse) => void) => {

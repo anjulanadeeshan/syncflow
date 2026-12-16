@@ -1,6 +1,6 @@
 # Plan B: one Next.js app on Vercel, no separate API
 
-Status: **Phases 0–3 done** on branch `plan-b/next-api`; phase 4 (move the modules) is next. Written 2026-12-16.
+Status: **Phases 0–4 done** on branch `plan-b/next-api`; every `/api` route is now served by Next.js. Phase 5 (tests and CI) is next. Written 2026-12-16.
 
 ## Goal
 
@@ -214,6 +214,15 @@ For each module:
 Watch out for: query-string parsing (pagination, filters, `my-tasks` query), `ParseUUIDPipe` checks on path params,
 HTTP status codes set with `@HttpCode` (204, 202), headers on the public share route (`X-Robots-Tag`,
 `Referrer-Policy`), and optimistic-locking `version` fields on tasks and board columns.
+
+**How it went.** All modules were moved in one pass. Services were copied with only their imports and decorators
+changed, so the business logic is the same code. Two small stand-ins keep it that way until `apps/api` is removed:
+`src/server/nest-compat.ts` (the Nest exception names, `Logger`, `ConfigService`) and `src/server/services.ts`
+(builds each service on first use). The old API's integration tests now run against the route files from
+`apps/web/test/api/` through `test/app-server.ts`.
+
+Behaviour differences: a wrong method on an existing path answers 405 (was 404), and validation messages are worded
+slightly differently (the codes and field names are the same).
 
 ### Phase 5 – Tests and CI (2 days, partly done during phase 4)
 
