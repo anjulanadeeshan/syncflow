@@ -129,7 +129,8 @@ Planned (see [docs/personal-development-plan.md](docs/personal-development-plan.
 | `apps/api/.env` | `INVITATION_TOKEN_SECRET`, `INVITATION_TTL_HOURS` | Invitation token hashing and expiry |
 | `apps/api/.env` | `WEB_URL` | Base address used in invitation links |
 | `apps/api/.env` | `COOKIE_DOMAIN` | Optional production cookie domain; blank means host-only |
-| `apps/web/.env.local` | `NEXT_PUBLIC_API_URL` | Browser-visible API base URL |
+| `apps/web/.env.local` | `NEXT_PUBLIC_API_URL`, `API_PROXY_TARGET` | `/api`, and where routes not yet moved are forwarded |
+| `apps/web/.env.local` | `DATABASE_URL`, `AUTH_*_SECRET` | Used by the routes served by Next.js; must match `apps/api/.env` |
 
 Real environment files are ignored by Git. Commit only `.env.example` templates. See `docs/authentication.md` for session security and `docs/organization-management.md` for tenant and invitation policy.
 

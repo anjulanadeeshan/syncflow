@@ -1,6 +1,6 @@
 # Plan B: one Next.js app on Vercel, no separate API
 
-Status: **Phases 0–2 done** on branch `plan-b/next-api`; phase 3 (auth) is next. Written 2026-12-16.
+Status: **Phases 0–3 done** on branch `plan-b/next-api`; phase 4 (move the modules) is next. Written 2026-12-16.
 
 ## Goal
 
@@ -180,6 +180,10 @@ and the auth routes:
 
 Check: log in through Next, then call a route still served by NestJS (and the reverse). Both must accept the
 session. Port `auth.e2e-spec.ts` and `auth-password.e2e-spec.ts`.
+
+**As built:** the proxy rewrite is now a `fallback` rewrite, so dynamic route files take priority over it in phase 4.
+The NestJS auth routes stay until phase 6 (other API tests sign in through them) but Next answers first. After a
+sign-out or password change in Next, NestJS may still accept that session for up to 15 s.
 
 ### Phase 4 – Move the modules (6–9 days)
 

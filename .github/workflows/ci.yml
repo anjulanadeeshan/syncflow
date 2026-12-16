@@ -80,7 +80,7 @@ jobs:
       - name: Build
         run: npm run build --workspace=@syncflow/web
         env:
-          NEXT_PUBLIC_API_URL: http://localhost:3001/api
+          NEXT_PUBLIC_API_URL: /api
 
   browser:
     name: Browser tests (Playwright + axe)
@@ -109,7 +109,8 @@ jobs:
       CORS_ORIGIN: http://localhost:3000
       WEB_URL: http://localhost:3000
       DATABASE_URL: postgresql://syncflow:syncflow@localhost:5432/syncflow?schema=public
-      NEXT_PUBLIC_API_URL: http://localhost:3001/api
+      NEXT_PUBLIC_API_URL: /api
+      API_PROXY_TARGET: http://localhost:3001
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

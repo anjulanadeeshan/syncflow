@@ -49,6 +49,11 @@ Migrations run as part of every build.
    |---|---|
    | `NEXT_PUBLIC_API_URL` | `/api` |
    | `API_PROXY_TARGET` | `https://<your-api>.onrender.com` |
+   | `DATABASE_URL` | The pooled connection string |
+   | `AUTH_ACCESS_SECRET`, `AUTH_REFRESH_SECRET`, `INVITATION_TOKEN_SECRET` | The same values Render generated |
+   | `WEB_URL` | Your Vercel address |
+
+   Sign-in is served by Next.js, so it needs the database and the secrets too.
 
 3. Deploy. If the address differs from what you gave Render, update `WEB_URL` and
    `CORS_ORIGIN` there.
